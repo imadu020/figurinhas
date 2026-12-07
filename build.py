@@ -273,6 +273,53 @@ MAKER_HTML = """
     <label>Texto de baixo
       <input type="text" id="texto-baixo" maxlength="42" placeholder="Ex.: TURMA DO BAIRRO">
     </label>
+    <div>
+      <span class="small" style="font-weight:800;color:var(--ink)">FORMA DA FIGURINHA</span>
+      <div class="mode-row" style="margin-top:6px">
+        <button type="button" data-forma="none" class="ativo">Quadrada</button>
+        <button type="button" data-forma="circle">Círculo</button>
+        <button type="button" data-forma="star">Estrela</button>
+        <button type="button" data-forma="heart">Coração</button>
+      </div>
+    </div>
+    <div>
+      <span class="small" style="font-weight:800;color:var(--ink)">CONTORNO E SOMBRA DO RECORTE</span>
+      <label style="margin-top:6px">Largura do contorno
+        <input type="range" id="contorno-largura" min="0" max="24" step="1" value="0">
+      </label>
+      <label>Cor do contorno
+        <input type="color" id="contorno-cor" value="#ffffff">
+      </label>
+      <label class="check"><input type="checkbox" id="sombra"> Sombra projetada (a figurinha “flutua” na conversa)</label>
+      <label>Distância da sombra
+        <input type="range" id="sombra-dist" min="2" max="30" step="1" value="10">
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="remover-fundo"> <span>Remover o fundo da foto <span class="small" style="display:block;font-weight:400">Jeito simples, feito no seu aparelho: apaga a cor das bordas da foto. <strong>Funciona melhor com fundo liso</strong> (parede, céu, uma cor só). Em foto com fundo cheio de detalhes, o recorte pode ficar falhado — sem truque, é a limitação do método.</span></span></label>
+    <div>
+      <span class="small" style="font-weight:800;color:var(--ink)">FIGURINHA SÓ DE TEXTO</span>
+      <label class="check" style="margin-top:6px"><input type="checkbox" id="modo-texto"> Criar figurinha só de texto (sem foto)</label>
+      <div id="texto-fig-wrap" style="display:none;flex-direction:column;gap:14px">
+        <label>Texto da figurinha
+          <input type="text" id="texto-fig" maxlength="60" placeholder="Ex.: BOM DIA, FAMÍLIA!">
+        </label>
+        <label>Fonte
+          <select id="fonte-texto">
+            <option value="impacto">Impacto — grossa, a clássica das figurinhas</option>
+            <option value="redonda">Redonda — divertida</option>
+            <option value="serifada">Serifada — elegante</option>
+            <option value="maquina">Máquina de escrever</option>
+          </select>
+        </label>
+        <label>Cor do texto
+          <input type="color" id="cor-texto" value="#ffffff">
+        </label>
+        <label>Cor do contorno do texto
+          <input type="color" id="cor-contorno-texto" value="#14100e">
+        </label>
+        <p class="small" style="margin:0">A figurinha de texto usa os mesmos controles de forma, contorno e sombra daqui de cima — e entra no pacote igualzinho à de foto.</p>
+      </div>
+    </div>
     <p class="small" style="margin:0">Dica: arraste a foto no quadrado para reposicionar.</p>
     <div class="btn-row">
       <button type="button" class="btn" id="adicionar">Adicionar ao pacote</button>
@@ -345,7 +392,7 @@ PAGES["index.html"] = page(
   <h2>Como funciona o criador</h2>
   <ol class="steps">
     <li><strong>Escolha uma foto sua</strong> — da galeria, arrastando o arquivo ou colando da área de transferência.</li>
-    <li><strong>Enquadre e personalize</strong> — preencha o quadrado, deixe a foto inteira com fundo transparente ou colorido, ou recorte em círculo; arraste para reposicionar e escreva um texto com contorno de figurinha.</li>
+    <li><strong>Enquadre e personalize</strong> — preencha o quadrado, deixe a foto inteira com fundo transparente ou colorido, ou recorte em círculo, estrela ou coração; arraste para reposicionar, escreva um texto, ajuste o contorno e a sombra do recorte — ou crie uma figurinha só de texto, sem foto.</li>
     <li><strong>Monte o pacote</strong> — adicione de 3 a 30 figurinhas, dê um nome ao pacote e baixe o arquivo .zip. Saiu no meio? O rascunho fica salvo neste aparelho.</li>
     <li><strong>Adicione ao WhatsApp</strong> — com um aplicativo de figurinhas gratuito, seguindo o <a href="/como-adicionar/">passo a passo honesto</a>. (O WhatsApp não tem importação oficial pelo navegador — nenhum site adiciona direto, e a gente não finge que sim.)</li>
   </ol>
@@ -375,6 +422,14 @@ CRIAR_FAQ = [
      "Ele mantém a sua foto inteira, sem cortar nada, e completa o quadrado com transparência — a figurinha aparece no WhatsApp só com a foto, sem bordas. Já o modo “Preencher” corta as sobras para a foto ocupar o quadrado todo."),
     ("Posso colocar texto na figurinha?",
      "Pode: um texto em cima e um embaixo, com o contorno grosso branco-e-preto clássico das figurinhas de frases. Escreva curto — figurinha boa se lê de relance."),
+    ("Dá para colocar contorno e sombra, igual figurinha recortada?",
+     "Dá: ajuste a largura e a cor do contorno e ligue a sombra projetada com a distância que quiser. O contorno segue o recorte da foto (ou da forma escolhida) e já sai aplicado no arquivo exportado, dentro da especificação do WhatsApp."),
+    ("Posso recortar a figurinha em círculo, estrela ou coração?",
+     "Pode: na parte “Forma da figurinha” você escolhe quadrada, círculo, estrela ou coração. A forma é aplicada à foto antes da exportação — o arquivo continua WebP 512×512 com transparência e até 100 KB."),
+    ("Dá para fazer figurinha só de texto, sem foto?",
+     "Dá: ligue o modo “figurinha só de texto”, escreva a frase, escolha a fonte (impacto, redonda, serifada ou máquina de escrever), a cor do texto e a do contorno. Ela sai no formato exato do WhatsApp e entra no pacote igual às figurinhas de foto."),
+    ("O criador remove o fundo da foto?",
+     "Tem uma opção de remover o fundo que trabalha do jeito simples: apaga a cor encontrada nas bordas da foto. Funciona melhor com fundo liso (parede, céu, uma cor só). Em foto com fundo cheio de detalhes, o recorte pode ficar falhado — a gente prefere avisar a fingir que é remoção profissional."),
     ("Quantas figurinhas cabem num pacote?",
      "O WhatsApp aceita pacotes de 3 a 30 figurinhas. Se o seu pacote tiver menos de 3, o aplicativo de figurinhas vai pedir para completar — crie pelo menos 3 antes de baixar."),
     ("A figurinha sai em qual formato?",

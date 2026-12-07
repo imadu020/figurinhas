@@ -1,11 +1,20 @@
 /* Figurinhas — criador de figurinhas 100% no navegador.
    Nenhuma foto é enviada para servidor: todo o processamento (recorte,
-   fundo, texto, conversão para WebP 512x512 até 100 KB e montagem do
-   pacote .zip) acontece no aparelho de quem está usando. */
+   fundo, texto, contorno, sombra, formas, remoção de fundo simples,
+   conversão para WebP 512x512 até 100 KB e montagem do pacote .zip)
+   acontece no aparelho de quem está usando. */
 (function () {
   "use strict";
   var SIZE = 512;
   var MAX_BYTES = 100 * 1024; // limite real de figurinha estática do WhatsApp
+
+  // pilhas de fontes do sistema (nenhuma fonte é baixada)
+  var FONT_STACKS = {
+    impacto: "'Arial Black', 'Arial Bold', Arial, sans-serif",
+    redonda: "'Comic Sans MS', 'Comic Neue', 'Segoe UI', cursive",
+    serifada: "Georgia, 'Times New Roman', serif",
+    maquina: "'Courier New', Courier, monospace"
+  };
 
   var state = {
     img: null,
@@ -16,6 +25,21 @@
     color: "#D500F9",
     textTop: "",
     textBottom: "",
+    // contorno + sombra do recorte
+    outlineWidth: 0,
+    outlineColor: "#ffffff",
+    shadow: false,
+    shadowOffset: 10,
+    // forma (máscara) aplicada antes da exportação
+    shape: "none", // none | circle | star | heart
+    // remoção de fundo simples (croma a partir das bordas)
+    removeBg: false,
+    // figurinha só de texto
+    textMode: false,
+    stickerText: "",
+    fontStyle: "impacto",
+    textColor: "#ffffff",
+    textOutlineColor: "#14100e",
     pack: [] // [{blob, url}]
   };
 
@@ -47,33 +71,246 @@
     ctx.fillText(text, SIZE / 2, y);
   }
 
+  // ------------------------------------------------ remoção de fundo
+  /* Remoção de fundo SIMPLES, 100% local: estima a cor do fundo pelas
+     bordas da foto e apaga, por inundação a partir das bordas, os pixels
+     parecidos com ela. Funciona bem com fundo liso (uma cor só, parede,
+     céu). Fundo cheio de detalhes NÃO é removido direito — a interface
+     diz isso com todas as letras. Nada aqui finge ser IA. */
+  function removeBackground(img) {
+    if (img._figSemFundo) return img._figSemFundo;
+    var iw = img.naturalWidth || img.width;
+    var ih = img.naturalHeight || img.height;
+    var k = Math.min(1, 1024 / Math.max(iw, ih));
+    var w = Math.max(1, Math.round(iw * k));
+    var h = Math.max(1, Math.round(ih * k));
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    var data;
+    try { data = ctx.getImageData(0, 0, w, h); }
+    catch (e) { return null; }
+    var px = data.data;
+    // cor média das quatro quinas (blocos 6x6)
+    var br = 0, bg = 0, bb = 0, bn = 0;
+    [[0, 0], [w - 6, 0], [0, h - 6], [w - 6, h - 6]].forEach(function (o) {
+      for (var yy = 0; yy < 6; yy++) for (var xx = 0; xx < 6; xx++) {
+        var i = ((o[1] + yy) * w + (o[0] + xx)) * 4;
+        br += px[i]; bg += px[i + 1]; bb += px[i + 2]; bn++;
+      }
+    });
+    br /= bn; bg /= bn; bb /= bn;
+    function dist(i) {
+      var dr = px[i] - br, dg = px[i + 1] - bg, db = px[i + 2] - bb;
+      return Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+    var TOL = 46;
+    var fundo = new Uint8Array(w * h);
+    var pilha = [];
+    function empurra(x, y) {
+      var p = y * w + x;
+      if (fundo[p]) return;
+      if (dist(p * 4) >= TOL) return;
+      fundo[p] = 1; pilha.push(p);
+    }
+    for (var x = 0; x < w; x++) { empurra(x, 0); empurra(x, h - 1); }
+    for (var y = 0; y < h; y++) { empurra(0, y); empurra(w - 1, y); }
+    while (pilha.length) {
+      var p = pilha.pop();
+      var pxX = p % w, pxY = (p / w) | 0;
+      if (pxX > 0) empurra(pxX - 1, pxY);
+      if (pxX < w - 1) empurra(pxX + 1, pxY);
+      if (pxY > 0) empurra(pxX, pxY - 1);
+      if (pxY < h - 1) empurra(pxX, pxY + 1);
+    }
+    // aplica: fundo vira transparente; borda do assunto ganha um
+    // desvanecimento leve para não serrilhar
+    for (var p2 = 0; p2 < w * h; p2++) {
+      var i2 = p2 * 4;
+      if (fundo[p2]) { px[i2 + 3] = 0; continue; }
+      var vizinhoFundo = (p2 % w > 0 && fundo[p2 - 1]) || (p2 % w < w - 1 && fundo[p2 + 1]) ||
+        (p2 - w >= 0 && fundo[p2 - w]) || (p2 + w < w * h && fundo[p2 + w]);
+      if (vizinhoFundo) {
+        var d = dist(i2);
+        if (d < TOL * 2.2) px[i2 + 3] = Math.min(px[i2 + 3], Math.round(255 * (d / (TOL * 2.2))));
+      }
+    }
+    ctx.putImageData(data, 0, 0);
+    img._figSemFundo = c;
+    return c;
+  }
+
+  // ------------------------------------------------------- formas
+  function shapePath(ctx, shape) {
+    var c = SIZE / 2;
+    ctx.beginPath();
+    if (shape === "circle") {
+      ctx.arc(c, c, SIZE / 2 - 6, 0, Math.PI * 2);
+    } else if (shape === "star") {
+      var R = SIZE / 2 - 8, r = R * 0.45;
+      for (var i = 0; i < 10; i++) {
+        var rad = i % 2 === 0 ? R : r;
+        var a = -Math.PI / 2 + i * Math.PI / 5;
+        var x = c + rad * Math.cos(a), yy = c + rad * Math.sin(a);
+        if (i === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.closePath();
+    } else if (shape === "heart") {
+      ctx.moveTo(c, SIZE - 42);
+      ctx.bezierCurveTo(40, 320, 22, 190, 84, 112);
+      ctx.bezierCurveTo(132, 50, 226, 52, c, 138);
+      ctx.bezierCurveTo(286, 52, 380, 50, 428, 112);
+      ctx.bezierCurveTo(490, 190, 472, 320, c, SIZE - 42);
+      ctx.closePath();
+    }
+  }
+
+  function applyShapeMask(layer, shape) {
+    var ctx = layer.getContext("2d");
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-in";
+    shapePath(ctx, shape);
+    ctx.fillStyle = "#000";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ------------------------------------------- contorno + sombra
+  /* Contorno de verdade (estilo figurinha recortada): desenha a
+     silhueta da camada, tingida da cor escolhida, deslocada em todas
+     as direções pela largura pedida — e a camada por cima. */
+  function applyOutline(layer, width, color) {
+    var sil = document.createElement("canvas");
+    sil.width = SIZE; sil.height = SIZE;
+    var sctx = sil.getContext("2d");
+    sctx.drawImage(layer, 0, 0);
+    sctx.globalCompositeOperation = "source-in";
+    sctx.fillStyle = color;
+    sctx.fillRect(0, 0, SIZE, SIZE);
+    var out = document.createElement("canvas");
+    out.width = SIZE; out.height = SIZE;
+    var octx = out.getContext("2d");
+    var steps = Math.max(10, width * 2);
+    for (var i = 0; i < steps; i++) {
+      var a = (Math.PI * 2 * i) / steps;
+      octx.drawImage(sil, Math.cos(a) * width, Math.sin(a) * width);
+    }
+    octx.drawImage(layer, 0, 0);
+    return out;
+  }
+
+  function finishLayer(ctx, layer, opts) {
+    var final = layer;
+    if (opts.outlineWidth && opts.outlineWidth > 0) {
+      final = applyOutline(layer, opts.outlineWidth, opts.outlineColor || "#ffffff");
+    }
+    ctx.save();
+    if (opts.shadow) {
+      var off = opts.shadowOffset || 10;
+      ctx.shadowColor = "rgba(20, 8, 24, 0.45)";
+      ctx.shadowBlur = Math.max(6, off);
+      ctx.shadowOffsetX = off;
+      ctx.shadowOffsetY = off;
+    }
+    ctx.drawImage(final, 0, 0);
+    ctx.restore();
+  }
+
+  // ------------------------------------------------- figurinha foto
   function drawSticker(canvas, img, opts) {
+    opts = opts || {};
     var ctx = canvas.getContext("2d");
     canvas.width = SIZE;
     canvas.height = SIZE;
     ctx.clearRect(0, 0, SIZE, SIZE);
     if (!img) return;
-    var iw = img.naturalWidth || img.width;
-    var ih = img.naturalHeight || img.height;
-    var scale = fitScale(img, opts.mode) * (opts.zoom || 1);
+    var src = img;
+    if (opts.removeBg) {
+      var semFundo = removeBackground(img);
+      if (semFundo) src = semFundo;
+    }
+    var layer = document.createElement("canvas");
+    layer.width = SIZE; layer.height = SIZE;
+    var lctx = layer.getContext("2d");
+    var iw = src.naturalWidth || src.width;
+    var ih = src.naturalHeight || src.height;
+    var scale = fitScale(src, opts.mode) * (opts.zoom || 1);
     var dw = iw * scale;
     var dh = ih * scale;
     var x = (SIZE - dw) / 2 + (opts.ox || 0);
     var y = (SIZE - dh) / 2 + (opts.oy || 0);
-    ctx.save();
     if (opts.mode === "color") {
-      ctx.fillStyle = opts.color || "#ffffff";
-      ctx.fillRect(0, 0, SIZE, SIZE);
+      lctx.fillStyle = opts.color || "#ffffff";
+      lctx.fillRect(0, 0, SIZE, SIZE);
     }
+    lctx.save();
     if (opts.mode === "circle") {
-      ctx.beginPath();
-      ctx.arc(SIZE / 2, SIZE / 2, SIZE / 2 - 4, 0, Math.PI * 2);
-      ctx.clip();
+      lctx.beginPath();
+      lctx.arc(SIZE / 2, SIZE / 2, SIZE / 2 - 4, 0, Math.PI * 2);
+      lctx.clip();
     }
-    ctx.drawImage(img, x, y, dw, dh);
-    ctx.restore();
+    lctx.drawImage(src, x, y, dw, dh);
+    lctx.restore();
+    if (opts.shape && opts.shape !== "none") applyShapeMask(layer, opts.shape);
+    finishLayer(ctx, layer, opts);
     drawText(ctx, (opts.textTop || "").toUpperCase(), true);
     drawText(ctx, (opts.textBottom || "").toUpperCase(), false);
+  }
+
+  // ------------------------------------------------- figurinha texto
+  function drawTextSticker(canvas, opts) {
+    opts = opts || {};
+    var ctx = canvas.getContext("2d");
+    canvas.width = SIZE;
+    canvas.height = SIZE;
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    var text = (opts.stickerText || "").trim();
+    if (!text) return;
+    var layer = document.createElement("canvas");
+    layer.width = SIZE; layer.height = SIZE;
+    var lctx = layer.getContext("2d");
+    var stack = FONT_STACKS[opts.fontStyle] || FONT_STACKS.impacto;
+    var words = text.toUpperCase().split(/\s+/);
+    var size = 118;
+    var lines = [];
+    while (size > 20) {
+      lctx.font = "900 " + size + "px " + stack;
+      lines = [];
+      var cur = "";
+      var ok = true;
+      for (var i = 0; i < words.length; i++) {
+        var tentativa = cur ? cur + " " + words[i] : words[i];
+        if (lctx.measureText(tentativa).width <= SIZE - 72 || !cur) {
+          if (lctx.measureText(tentativa).width > SIZE - 40 && cur) { ok = false; break; }
+          cur = tentativa;
+        } else {
+          lines.push(cur); cur = words[i];
+        }
+      }
+      if (ok) {
+        if (cur) lines.push(cur);
+        if (lines.length * size * 1.18 <= SIZE - 72) break;
+      }
+      size -= 6;
+    }
+    if (!lines.length) lines = [text.toUpperCase()];
+    lctx.font = "900 " + size + "px " + stack;
+    lctx.textAlign = "center";
+    lctx.textBaseline = "middle";
+    lctx.lineJoin = "round";
+    lctx.miterLimit = 2;
+    var lh = size * 1.18;
+    var y0 = SIZE / 2 - ((lines.length - 1) * lh) / 2;
+    lctx.strokeStyle = opts.textOutlineColor || "#14100e";
+    lctx.lineWidth = Math.max(8, size / 5);
+    lctx.fillStyle = opts.textColor || "#ffffff";
+    lines.forEach(function (line, idx) {
+      lctx.strokeText(line, SIZE / 2, y0 + idx * lh);
+      lctx.fillText(line, SIZE / 2, y0 + idx * lh);
+    });
+    if (opts.shape && opts.shape !== "none") applyShapeMask(layer, opts.shape);
+    finishLayer(ctx, layer, opts);
   }
 
   function canvasToWebp(canvas, maxBytes) {
@@ -124,10 +361,14 @@
     var status = document.getElementById("status");
 
     function redraw() {
-      drawSticker(canvas, state.img, state);
-      if (empty) empty.style.display = state.img ? "none" : "flex";
+      if (state.textMode) drawTextSticker(canvas, state);
+      else drawSticker(canvas, state.img, state);
+      if (empty) empty.style.display = (state.img || state.textMode) ? "none" : "flex";
     }
     function setStatus(msg) { if (status) status.textContent = msg; }
+    function hasContent() {
+      return state.textMode ? state.stickerText.trim().length > 0 : !!state.img;
+    }
 
     function loadFile(file) {
       if (!file || !/^image\//.test(file.type)) {
@@ -142,6 +383,13 @@
         state.ox = 0;
         state.oy = 0;
         if (zoom) zoom.value = 1;
+        if (state.textMode) {
+          state.textMode = false;
+          var mt = document.getElementById("modo-texto");
+          if (mt) mt.checked = false;
+          var tw = document.getElementById("texto-fig-wrap");
+          if (tw) tw.style.display = "none";
+        }
         redraw();
         setStatus("Foto carregada. Ajuste o enquadramento, o fundo e o texto — depois adicione ao pacote.");
       };
@@ -185,10 +433,62 @@
     if (tTop) tTop.addEventListener("input", function () { state.textTop = tTop.value; redraw(); });
     if (tBottom) tBottom.addEventListener("input", function () { state.textBottom = tBottom.value; redraw(); });
 
+    // forma (máscara): quadrada, círculo, estrela ou coração
+    document.querySelectorAll("[data-forma]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.shape = btn.getAttribute("data-forma");
+        document.querySelectorAll("[data-forma]").forEach(function (b) {
+          b.classList.toggle("ativo", b === btn);
+        });
+        redraw();
+        persistDrafts();
+      });
+    });
+
+    // contorno + sombra
+    var outW = document.getElementById("contorno-largura");
+    var outC = document.getElementById("contorno-cor");
+    var shT = document.getElementById("sombra");
+    var shD = document.getElementById("sombra-dist");
+    if (outW) outW.addEventListener("input", function () { state.outlineWidth = parseInt(outW.value, 10) || 0; redraw(); persistDrafts(); });
+    if (outC) outC.addEventListener("input", function () { state.outlineColor = outC.value; redraw(); persistDrafts(); });
+    if (shT) shT.addEventListener("change", function () { state.shadow = shT.checked; redraw(); persistDrafts(); });
+    if (shD) shD.addEventListener("input", function () { state.shadowOffset = parseInt(shD.value, 10) || 10; redraw(); persistDrafts(); });
+
+    // remoção de fundo simples
+    var rbT = document.getElementById("remover-fundo");
+    if (rbT) rbT.addEventListener("change", function () {
+      state.removeBg = rbT.checked;
+      redraw();
+      persistDrafts();
+      if (state.removeBg) {
+        setStatus("Fundo removido do jeito simples: apaguei a cor das bordas da foto. Funciona melhor com fundo liso — se a foto tem fundo cheio de detalhes, o recorte pode ficar falhado.");
+      }
+    });
+
+    // figurinha só de texto
+    var mtT = document.getElementById("modo-texto");
+    var tfT = document.getElementById("texto-fig");
+    var ftS = document.getElementById("fonte-texto");
+    var tcI = document.getElementById("cor-texto");
+    var tocI = document.getElementById("cor-contorno-texto");
+    if (mtT) mtT.addEventListener("change", function () {
+      state.textMode = mtT.checked;
+      var tw = document.getElementById("texto-fig-wrap");
+      if (tw) tw.style.display = state.textMode ? "flex" : "none";
+      redraw();
+      persistDrafts();
+      if (state.textMode) setStatus("Modo só de texto: escreva a frase, escolha a fonte e as cores — a figurinha sai no formato certo do WhatsApp.");
+    });
+    if (tfT) tfT.addEventListener("input", function () { state.stickerText = tfT.value; redraw(); persistDrafts(); });
+    if (ftS) ftS.addEventListener("change", function () { state.fontStyle = ftS.value; redraw(); persistDrafts(); });
+    if (tcI) tcI.addEventListener("input", function () { state.textColor = tcI.value; redraw(); persistDrafts(); });
+    if (tocI) tocI.addEventListener("input", function () { state.textOutlineColor = tocI.value; redraw(); persistDrafts(); });
+
     // arrastar para reposicionar
     var dragging = null;
     canvas.addEventListener("pointerdown", function (e) {
-      if (!state.img) return;
+      if (!state.img || state.textMode) return;
       dragging = { x: e.clientX, y: e.clientY, ox: state.ox, oy: state.oy };
       canvas.setPointerCapture(e.pointerId);
     });
@@ -209,6 +509,69 @@
     var draftsInfo = document.getElementById("rascunhos-info");
     var saveTimer = null;
     var draftsReady = false; // só persiste depois da tentativa de restauração
+
+    function currentControls() {
+      return {
+        outlineWidth: state.outlineWidth,
+        outlineColor: state.outlineColor,
+        shadow: state.shadow,
+        shadowOffset: state.shadowOffset,
+        shape: state.shape,
+        removeBg: state.removeBg,
+        textMode: state.textMode,
+        stickerText: state.stickerText,
+        fontStyle: state.fontStyle,
+        textColor: state.textColor,
+        textOutlineColor: state.textOutlineColor,
+        mode: state.mode,
+        color: state.color,
+        textTop: state.textTop,
+        textBottom: state.textBottom
+      };
+    }
+
+    function applyControls(c) {
+      if (!c) return; // rascunho antigo, sem controles salvos: usa os padrões
+      if (typeof c.outlineWidth === "number") state.outlineWidth = c.outlineWidth;
+      if (c.outlineColor) state.outlineColor = c.outlineColor;
+      if (typeof c.shadow === "boolean") state.shadow = c.shadow;
+      if (typeof c.shadowOffset === "number") state.shadowOffset = c.shadowOffset;
+      if (c.shape) state.shape = c.shape;
+      if (typeof c.removeBg === "boolean") state.removeBg = c.removeBg;
+      if (typeof c.textMode === "boolean") state.textMode = c.textMode;
+      if (typeof c.stickerText === "string") state.stickerText = c.stickerText;
+      if (c.fontStyle) state.fontStyle = c.fontStyle;
+      if (c.textColor) state.textColor = c.textColor;
+      if (c.textOutlineColor) state.textOutlineColor = c.textOutlineColor;
+      if (c.mode) state.mode = c.mode;
+      if (c.color) state.color = c.color;
+      if (typeof c.textTop === "string") state.textTop = c.textTop;
+      if (typeof c.textBottom === "string") state.textBottom = c.textBottom;
+      // reflete nos campos da página
+      if (outW) outW.value = state.outlineWidth;
+      if (outC) outC.value = state.outlineColor;
+      if (shT) shT.checked = state.shadow;
+      if (shD) shD.value = state.shadowOffset;
+      if (rbT) rbT.checked = state.removeBg;
+      if (mtT) mtT.checked = state.textMode;
+      if (tfT) tfT.value = state.stickerText;
+      if (ftS) ftS.value = state.fontStyle;
+      if (tcI) tcI.value = state.textColor;
+      if (tocI) tocI.value = state.textOutlineColor;
+      if (colorInput) colorInput.value = state.color;
+      if (tTop) tTop.value = state.textTop;
+      if (tBottom) tBottom.value = state.textBottom;
+      var tw = document.getElementById("texto-fig-wrap");
+      if (tw) tw.style.display = state.textMode ? "flex" : "none";
+      var corWrap = document.getElementById("cor-wrap");
+      if (corWrap) corWrap.style.display = state.mode === "color" ? "flex" : "none";
+      document.querySelectorAll("[data-forma]").forEach(function (b) {
+        b.classList.toggle("ativo", b.getAttribute("data-forma") === state.shape);
+      });
+      document.querySelectorAll("[data-modo]").forEach(function (b) {
+        b.classList.toggle("ativo", b.getAttribute("data-modo") === state.mode);
+      });
+    }
 
     function renderDrafts() {
       if (!draftsBox) return;
@@ -231,7 +594,8 @@
         var authorEl = document.getElementById("autor-pacote");
         var meta = {
           nome: nameEl ? nameEl.value.trim() : "",
-          autor: authorEl ? authorEl.value.trim() : ""
+          autor: authorEl ? authorEl.value.trim() : "",
+          controles: currentControls()
         };
         if (state.pack.length === 0) { window.FigDrafts.clear(); return; }
         window.FigDrafts.save(state.pack, meta).catch(function () { /* sem rascunho, sem problema */ });
@@ -250,7 +614,9 @@
         var authorEl = document.getElementById("autor-pacote");
         if (nameEl && rec.nome) nameEl.value = rec.nome;
         if (authorEl && rec.autor) authorEl.value = rec.autor;
+        applyControls(rec.controles);
         renderPack();
+        redraw();
         setStatus("Rascunhos restaurados: " + rec.items.length +
           (rec.items.length === 1 ? " figurinha salva" : " figurinhas salvas") +
           " neste aparelho. Continue montando o seu pacote.");
@@ -302,7 +668,10 @@
 
     var addBtn = document.getElementById("adicionar");
     if (addBtn) addBtn.addEventListener("click", function () {
-      if (!state.img) { setStatus("Primeiro escolha uma foto."); return; }
+      if (!hasContent()) {
+        setStatus(state.textMode ? "Primeiro escreva o texto da figurinha." : "Primeiro escolha uma foto.");
+        return;
+      }
       canvasToWebp(canvas, MAX_BYTES).then(function (blob) {
         if (blob.size > MAX_BYTES) {
           setStatus("Essa imagem é muito detalhada e passou de 100 KB mesmo comprimida. Tente aproximar menos ou usar o modo círculo.");
@@ -316,7 +685,10 @@
 
     var singleBtn = document.getElementById("baixar-uma");
     if (singleBtn) singleBtn.addEventListener("click", function () {
-      if (!state.img) { setStatus("Primeiro escolha uma foto."); return; }
+      if (!hasContent()) {
+        setStatus(state.textMode ? "Primeiro escreva o texto da figurinha." : "Primeiro escolha uma foto.");
+        return;
+      }
       canvasToWebp(canvas, MAX_BYTES).then(function (blob) {
         download(blob, "figurinha.webp");
         setStatus("Figurinha baixada: figurinha.webp (512×512, " + blob.size.toLocaleString("pt-BR") + " bytes).");
@@ -380,7 +752,10 @@
 
   window.FigMaker = {
     drawSticker: drawSticker,
+    drawTextSticker: drawTextSticker,
+    removeBackground: removeBackground,
     canvasToWebp: canvasToWebp,
+    FONT_STACKS: FONT_STACKS,
     MAX_BYTES: MAX_BYTES,
     SIZE: SIZE,
     state: state

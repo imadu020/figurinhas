@@ -68,6 +68,7 @@
         items: arr,
         nome: meta.nome || "",
         autor: meta.autor || "",
+        controles: meta.controles || null,
         salvoEm: Date.now()
       };
       return tx("readwrite", function (store) { store.put(rec, KEY); })
@@ -87,6 +88,7 @@
           }),
           nome: rec.nome || "",
           autor: rec.autor || "",
+          controles: rec.controles || null,
           salvoEm: rec.salvoEm || 0
         };
       })

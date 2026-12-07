@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>harness recursos novos</title></head>
+<body>
+<pre id="result">RUNNING</pre>
+<script src="../assets/js/zip.js"></script>
+<script src="../assets/js/rascunhos.js"></script>
+<script src="../assets/js/criar.js"></script>
+<script>
+(async function () {
+  var out = { steps: [] };
+  function step(name, ok, extra) {
+    out.steps.push({ name: name, ok: !!ok, extra: extra || "" });
+    if (!ok) out.failed = name;
+  }
+  function px(canvas, x, y) {
+    return canvas.getContext("2d").getImageData(x, y, 1, 1).data;
+  }
+  try {
+    // foto sintética 900x650 (mesma do harness principal)
+    var src = document.createElement("canvas");
+    src.width = 900; src.height = 650;
+    var sctx = src.getContext("2d");
+    var g = sctx.createLinearGradient(0, 0, 900, 650);
+    g.addColorStop(0, "#ff8a00"); g.addColorStop(1, "#0045ff");
+    sctx.fillStyle = g; sctx.fillRect(0, 0, 900, 650);
+    sctx.fillStyle = "#ffffff";
+    sctx.beginPath(); sctx.arc(450, 325, 140, 0, Math.PI * 2); sctx.fill();
+    var img = new Image();
+    img.src = src.toDataURL("image/png");
+    await img.decode();
+    step("imagem de teste carregada", img.naturalWidth === 900);
+
+    var palco = document.createElement("canvas");
+
+    // ---- 1) contorno muda os pixels da borda
+    FigMaker.drawSticker(palco, img, { mode: "contain", zoom: 1, ox: 0, oy: 0 });
+    var semContorno = px(palco, 256, 64);
+    FigMaker.drawSticker(palco, img, {
+      mode: "contain", zoom: 1, ox: 0, oy: 0,
+      outlineWidth: 12, outlineColor: "#ff0000"
+    });
+    var comContorno = px(palco, 256, 64);
+    step("sem contorno: pixel acima da foto é transparente", semContorno[3] === 0, "alpha=" + semContorno[3]);
+    step("com contorno: pixel da borda ganha o contorno vermelho",
+      comContorno[3] > 200 && comContorno[0] > 180 && comContorno[1] < 110 && comContorno[2] < 110,
+      "rgba=" + Array.from(comContorno).join(","));
+
+    // ---- 2) sombra muda pixels fora do recorte
+    FigMaker.drawSticker(palco, img, { mode: "contain", zoom: 1, ox: 0, oy: 0 });
+    var semSombra = px(palco, 256, 486);
+    FigMaker.drawSticker(palco, img, {
+      mode: "contain", zoom: 1, ox: 0, oy: 0, shadow: true, shadowOffset: 30
+    });
+    var comSombra = px(palco, 256, 486);
+    step("sombra projetada aparece fora do recorte", comSombra[3] > semSombra[3],
+      "alpha sem=" + semSombra[3] + " com=" + comSombra[3]);
+
+    // ---- 3) figurinha só de texto exporta na especificação
+    FigMaker.drawTextSticker(palco, {
+      stickerText: "BOM DIA, FAMÍLIA!", fontStyle: "impacto",
+      textColor: "#ffffff", textOutlineColor: "#14100e"
+    });
+    step("texto: canto transparente", px(palco, 2, 2)[3] === 0);
+    var centro = palco.getContext("2d").getImageData(0, 0, 512, 512).data;
+    var pintados = 0;
+    for (var i = 3; i < centro.length; i += 4) if (centro[i] > 0) pintados++;
+    step("texto: há letras desenhadas", pintados > 3000, "pixels=" + pintados);
+    var blobTexto = await FigMaker.canvasToWebp(palco, FigMaker.MAX_BYTES);
+    step("texto: webp <= 100KB", blobTexto && blobTexto.size <= FigMaker.MAX_BYTES,
+      blobTexto ? blobTexto.size + " bytes" : "sem blob");
+    var bmpT = await createImageBitmap(blobTexto);
+    step("texto: webp decodifica 512x512", bmpT.width === 512 && bmpT.height === 512);
+    // outras fontes também desenham
+    for (var f of ["redonda", "serifada", "maquina"]) {
+      FigMaker.drawTextSticker(palco, {
+        stickerText: "OBRIGADO", fontStyle: f, textColor: "#ffe600", textOutlineColor: "#14100e"
+      });
+      var d = palco.getContext("2d").getImageData(0, 0, 512, 512).data;
+      var n = 0;
+      for (var j = 3; j < d.length; j += 4) if (d[j] > 0) n++;
+      step("texto: fonte " + f + " desenha", n > 2000, "pixels=" + n);
+    }
+
+    // ---- 4) formas (máscaras) exportam na especificação
+    for (var forma of ["circle", "star", "heart"]) {
+      FigMaker.drawSticker(palco, img, { mode: "cover", zoom: 1, ox: 0, oy: 0, shape: forma });
+      step("forma " + forma + ": canto transparente", px(palco, 2, 2)[3] === 0, "alpha=" + px(palco, 2, 2)[3]);
+      step("forma " + forma + ": centro opaco", px(palco, 256, 256)[3] === 255);
+      var b = await FigMaker.canvasToWebp(palco, FigMaker.MAX_BYTES);
+      step("forma " + forma + ": webp <= 100KB", b && b.size <= FigMaker.MAX_BYTES,
+        b ? b.size + " bytes" : "sem blob");
+      var bmp = await createImageBitmap(b);
+      step("forma " + forma + ": webp 512x512", bmp.width === 512 && bmp.height === 512);
+    }
+
+    // ---- 5) pacote com figurinha de texto monta ZIP válido
+    FigMaker.drawSticker(palco, img, { mode: "cover", zoom: 1, ox: 0, oy: 0 });
+    var blobFoto = await FigMaker.canvasToWebp(palco, FigMaker.MAX_BYTES);
+    var zip = FigZip.makeZip([
+      { name: "01.webp", data: new Uint8Array(await blobFoto.arrayBuffer()) },
+      { name: "02.webp", data: new Uint8Array(await blobTexto.arrayBuffer()) }
+    ]);
+    var zb = new Uint8Array(await zip.arrayBuffer());
+    step("pacote com texto: ZIP válido (PK)", zb[0] === 0x50 && zb[1] === 0x4b && zip.size > blobFoto.size);
+
+    // ---- 6) remoção de fundo: foto sintética de fundo liso
+    var plana = document.createElement("canvas");
+    plana.width = 600; plana.height = 600;
+    var pctx = plana.getContext("2d");
+    pctx.fillStyle = "#ffffff"; pctx.fillRect(0, 0, 600, 600);
+    pctx.fillStyle = "#e53935";
+    pctx.beginPath(); pctx.arc(300, 300, 150, 0, Math.PI * 2); pctx.fill();
+    var imgPlana = new Image();
+    imgPlana.src = plana.toDataURL("image/png");
+    await imgPlana.decode();
+    var sem = FigMaker.removeBackground(imgPlana);
+    step("fundo liso sintético: remoção retornou canvas", !!sem);
+    if (sem) {
+      var sd = sem.getContext("2d").getImageData(0, 0, sem.width, sem.height).data;
+      var transp = 0;
+      for (var q = 3; q < sd.length; q += 4) if (sd[q] === 0) transp++;
+      var frac = transp / (sem.width * sem.height);
+      step("fundo liso sintético: canto transparente", px(sem, 2, 2)[3] === 0);
+      step("fundo liso sintético: assunto preservado no centro", px(sem, sem.width / 2, sem.height / 2)[3] === 255);
+      step("fundo liso sintético: fração removida plausível", frac > 0.4 && frac < 0.95, "fração=" + frac.toFixed(2));
+    }
+
+    // ---- 7) remoção de fundo: foto REAL de fundo branco (arte bruta do site)
+    var real = new Image();
+    real.src = "../art-raw/bom-dia/media-generation-bom-dia-sol-0-eaf909a0-d7f7-4569-ad16-0fce6a634121.webp";
+    await real.decode();
+    var semReal = FigMaker.removeBackground(real);
+    step("foto real: remoção retornou canvas", !!semReal, real.naturalWidth + "x" + real.naturalHeight);
+    if (semReal) {
+      var rd = semReal.getContext("2d").getImageData(0, 0, semReal.width, semReal.height).data;
+      var transpR = 0;
+      for (var q2 = 3; q2 < rd.length; q2 += 4) if (rd[q2] === 0) transpR++;
+      var fracR = transpR / (semReal.width * semReal.height);
+      var cantos = [[2, 2], [semReal.width - 3, 2], [2, semReal.height - 3], [semReal.width - 3, semReal.height - 3]]
+        .map(function (c) { return px(semReal, c[0], c[1])[3]; });
+      step("foto real: 4 cantos transparentes", cantos.every(function (a) { return a === 0; }), "alphas=" + cantos.join(","));
+      step("foto real: centro (o sol) preservado", px(semReal, semReal.width / 2, semReal.height / 2)[3] === 255);
+      step("foto real: fração removida plausível", fracR > 0.15 && fracR < 0.9, "fração=" + fracR.toFixed(2));
+      // e o resultado completo ainda exporta na especificação
+      FigMaker.drawSticker(palco, real, { mode: "contain", zoom: 1, ox: 0, oy: 0, removeBg: true });
+      var bReal = await FigMaker.canvasToWebp(palco, FigMaker.MAX_BYTES);
+      step("foto real sem fundo: webp <= 100KB", bReal && bReal.size <= FigMaker.MAX_BYTES,
+        bReal ? bReal.size + " bytes" : "sem blob");
+    }
+
+    // ---- 8) rascunhos: controles novos salvam/restauram; formato antigo restaura
+    var blobR = await FigMaker.canvasToWebp(palco, FigMaker.MAX_BYTES);
+    await FigDrafts.save([{ blob: blobR }], {
+      nome: "Pacote Recursos", autor: "Teste",
+      controles: { outlineWidth: 14, outlineColor: "#ff0000", shadow: true, shadowOffset: 18, shape: "star", removeBg: true, textMode: true, stickerText: "OI", fontStyle: "serifada", textColor: "#ffe600", textOutlineColor: "#000000" }
+    });
+    var rec = await FigDrafts.load();
+    step("rascunho: controles restaurados",
+      !!rec && !!rec.controles && rec.controles.outlineWidth === 14 && rec.controles.shape === "star" &&
+      rec.controles.shadow === true && rec.controles.textMode === true && rec.controles.stickerText === "OI",
+      rec && rec.controles ? JSON.stringify(rec.controles.outlineWidth) : "sem controles");
+    await FigDrafts.save([{ blob: blobR }], { nome: "Pacote Antigo", autor: "Teste" });
+    var recAntigo = await FigDrafts.load();
+    step("rascunho antigo (sem controles) restaura itens",
+      !!recAntigo && recAntigo.items.length === 1 && recAntigo.nome === "Pacote Antigo" &&
+      (recAntigo.controles === null || typeof recAntigo.controles === "undefined"));
+    await FigDrafts.clear();
+
+    out.done = true;
+  } catch (e) {
+    out.error = String(e && e.stack || e);
+  }
+  document.getElementById("result").textContent = "RESULT " + JSON.stringify(out);
+})();
+</script>
+</body>
+</html>

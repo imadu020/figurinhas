@@ -1,0 +1,112 @@
+# -*- coding: utf-8 -*-
+"""Pacotes de figurinhas do Figurinhas — arte 100% original, gerada para o
+site (nenhum personagem protegido, nenhuma marca, nenhuma pessoa real).
+Cada figurinha: (slug, texto alternativo em pt-BR, legenda curta)."""
+
+PACKS = [
+    {
+        "slug": "bom-dia",
+        "name": "Figurinhas de Bom Dia",
+        "short": "Bom Dia",
+        "desc": "Seis figurinhas de bom dia para mandar no grupo da família logo cedo: sol, cafezinho, galo cantando, girassol, passarinho e um coração com a faixa Bom Dia.",
+        "keywords": "figurinhas de bom dia, pacote de figurinhas bom dia, figurinha bom dia whatsapp",
+        "stickers": [
+            ("sol", "Sol sorrindo dando joinha", "Solzinho com joinha"),
+            ("cafe", "Xícara de café sorrindo com vapor em forma de coração", "Cafezinho da manhã"),
+            ("galo", "Galo cantando ao amanhecer com notas musicais", "O galo já cantou"),
+            ("girassol", "Girassol sorrindo acenando com uma folha", "Girassol alegre"),
+            ("passarinho", "Passarinho azul cantando num galho", "Passarinho cantor"),
+            ("coracao-bom-dia", "Coração se abraçando com a faixa escrita Bom Dia", "Coração Bom Dia"),
+        ],
+    },
+    {
+        "slug": "boa-noite",
+        "name": "Figurinhas de Boa Noite",
+        "short": "Boa Noite",
+        "desc": "Seis figurinhas de boa noite para encerrar o dia com carinho: lua dormindo de touca, estrela sonolenta, coruja de pijama, gatinho na nuvem, ursinho com travesseiro e a lua da faixa Boa Noite.",
+        "keywords": "figurinhas de boa noite, pacote de figurinhas boa noite, figurinha boa noite whatsapp",
+        "stickers": [
+            ("lua", "Lua crescente dormindo com touca listrada", "Lua dorminhoca"),
+            ("estrela", "Estrela dourada bocejando com sono", "Estrelinha com sono"),
+            ("coruja", "Coruja de pijama segurando um travesseirinho", "Coruja de pijama"),
+            ("gato-nuvem", "Gatinho cinza dormindo enrolado numa nuvem", "Gatinho na nuvem"),
+            ("urso", "Ursinho de pelúcia de pijama abraçando o travesseiro", "Ursinho pronto pra dormir"),
+            ("lua-boa-noite", "Lua crescente acenando com a faixa escrita Boa Noite", "Lua Boa Noite"),
+        ],
+    },
+    {
+        "slug": "parabens",
+        "name": "Figurinhas de Parabéns e Aniversário",
+        "short": "Parabéns",
+        "desc": "Seis figurinhas de parabéns para aniversário: bolo com velas, balões, presente, chapéu de festa, cupcake e o letreiro Parabéns com balões e confete.",
+        "keywords": "figurinhas de parabéns, figurinhas de aniversário, pacote de figurinhas parabéns whatsapp",
+        "stickers": [
+            ("bolo", "Bolo de aniversário sorrindo com três velas acesas", "Bolo de aniversário"),
+            ("baloes", "Balões coloridos de festa com carinhas felizes", "Balões de festa"),
+            ("presente", "Caixa de presente sorrindo com laço e confetes", "Presente surpresa"),
+            ("chapeu", "Chapéu de festa soprando língua de sogra", "Chapéu de festa"),
+            ("cupcake", "Cupcake sorrindo com vela de estrela e cereja", "Cupcake festivo"),
+            ("texto-parabens", "Letreiro Parabéns em letras coloridas com balões e confete", "Letreiro Parabéns"),
+        ],
+    },
+    {
+        "slug": "engracadas",
+        "name": "Figurinhas Engraçadas",
+        "short": "Engraçadas",
+        "desc": "Seis figurinhas engraçadas para reagir no grupo: gato rindo até chorar, cachorro surpreso, macaco rindo, careta de língua de fora, pinguim dançando e sapo descolado de óculos escuros.",
+        "keywords": "figurinhas engraçadas, figurinhas de reação, pacote de figurinhas engraçadas whatsapp",
+        "stickers": [
+            ("gato-rindo", "Gato laranja rindo muito, segurando a barriga", "Gato rindo demais"),
+            ("cachorro-surpreso", "Cachorro com cara de surpresa e língua de lado", "Cachorro surpreso"),
+            ("macaco", "Macaco tapando a boca e rindo de olhos fechados", "Macaco rindo"),
+            ("careta", "Carinha amarela fazendo careta com a língua de fora", "Careta boba"),
+            ("pinguim-dancando", "Pinguim dançando em pose de discoteca", "Pinguim dançante"),
+            ("sapo-descolado", "Sapo verde de óculos escuros fazendo joinha", "Sapo descolado"),
+        ],
+    },
+    {
+        "slug": "frases",
+        "name": "Figurinhas de Frases e Carinho",
+        "short": "Frases de Carinho",
+        "desc": "Seis figurinhas com frases de carinho para a família e quem você ama: Te Amo, Saudade, Você É Especial, Obrigado, Tenha Um Dia Lindo e Abraço Apertado.",
+        "keywords": "figurinhas com frases, figurinhas de amor, figurinha te amo, figurinha obrigado whatsapp",
+        "stickers": [
+            ("te-amo", "Coração mandando beijo com o texto Te Amo", "Te Amo"),
+            ("saudade", "Dois coraçõezinhos se abraçando com o texto Saudade", "Saudade"),
+            ("voce-e-especial", "Flor segurando placa com o texto Você É Especial", "Você É Especial"),
+            ("obrigado", "Estrela dourada agradecendo com o texto Obrigado", "Obrigado"),
+            ("dia-lindo", "Sol e arco-íris com a faixa Tenha Um Dia Lindo", "Tenha Um Dia Lindo"),
+            ("abraco", "Dois gatinhos se abraçando com o texto Abraço Apertado", "Abraço Apertado"),
+        ],
+    },
+    {
+        "slug": "animais",
+        "name": "Figurinhas de Animais Fofos",
+        "short": "Animais Fofos",
+        "desc": "Seis figurinhas de animais fofos: gatinho acenando, filhote de cachorro, panda com bambu, coala, pinguim de cachecol e raposinha sorrindo.",
+        "keywords": "figurinhas de animais, figurinhas de gato, figurinhas fofas, pacote de figurinhas animais whatsapp",
+        "stickers": [
+            ("gato-acenando", "Gatinho laranja acenando com a patinha", "Gatinho acenando"),
+            ("cachorro-filhote", "Filhote de cachorro dourado com a língua de fora", "Filhote feliz"),
+            ("panda", "Panda comendo um talo de bambu", "Panda e seu bambu"),
+            ("coala", "Coala abraçando um galho de eucalipto", "Coala abraçador"),
+            ("pinguim", "Pinguim bebê de cachecol vermelho acenando", "Pinguim de cachecol"),
+            ("raposa", "Raposa laranja sorrindo com a cauda enrolada", "Raposinha"),
+        ],
+    },
+    {
+        "slug": "profissoes",
+        "name": "Figurinhas de Profissões",
+        "short": "Profissões",
+        "desc": "Seis figurinhas de profissões para parabenizar e agradecer: professora, médica, chef de cozinha, engenheira, fazendeiro e programador — personagens genéricos, sem marcas.",
+        "keywords": "figurinhas de profissões, figurinha professora, figurinha médico, pacote de figurinhas profissões whatsapp",
+        "stickers": [
+            ("professora", "Professora de óculos segurando livro e maçã", "Professora"),
+            ("medica", "Médica de jaleco com estetoscópio fazendo joinha", "Médica"),
+            ("chef", "Chef de cozinha com chapéu alto segurando colher e prato coberto", "Chef de cozinha"),
+            ("engenheira", "Engenheira de capacete amarelo segurando plantas enroladas", "Engenheira"),
+            ("fazendeiro", "Fazendeiro de chapéu de palha segurando uma cenoura grande", "Fazendeiro"),
+            ("programador", "Programador sorrindo com notebook e xícara de café", "Programador"),
+        ],
+    },
+]

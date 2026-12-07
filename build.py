@@ -1,0 +1,621 @@
+#!/usr/bin/env python3
+"""Figurinhas — criador de figurinhas para WhatsApp + pacotes originais.
+Base estática gerada (padrão da frota WebMint).
+Cor: fúcsia duro #D500F9 sobre branco puro (distinta do verde do WhatsApp
+e de todas as cores da frota). Verificado em 7 de dezembro de 2026.
+
+REGRAS DO PRODUTO:
+- O criador roda 100% no navegador do visitante: nenhuma foto é enviada
+  para servidor. Essa frase é promessa pública e está nas páginas.
+- Pacotes = arte ORIGINAL gerada para o site. Nenhum personagem
+  protegido, nenhuma marca, nenhuma pessoa real.
+- Figurinha de verdade: WebP 512x512 com transparência, até 100 KB
+  (a especificação real de figurinha estática do WhatsApp).
+- Nada de botão falso de "adicionar ao WhatsApp": o WhatsApp não tem
+  importação oficial pelo navegador; a página de instruções explica o
+  caminho real (aplicativo de figurinhas) sem enrolação.
+"""
+import io, json, os, sys, zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from data_packs import PACKS
+from tools.make_sticker import to_sticker
+
+BASE = "https://figurinhas.pages.dev"
+BRAND = "Figurinhas"
+ROOT = os.path.dirname(os.path.abspath(__file__))
+CHECKED = "7 de dezembro de 2026"
+ACCENT = "#D500F9"
+INDEXNOW_KEY = "1dcc383aff916ad523b3793317be381d"
+TOTAL_STICKERS = sum(len(p["stickers"]) for p in PACKS)
+
+NAV = [("Criar figurinhas", "/criar/"), ("Pacotes prontos", "/pacotes/"),
+       ("Como adicionar", "/como-adicionar/"), ("Sobre", "/sobre/")]
+
+
+def esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def head(title, desc, path, ld_extra="", noindex=False):
+    url = BASE + path
+    ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite",
+                     "name": BRAND, "url": BASE + "/"})
+    robots = '<meta name="robots" content="noindex, follow">' if noindex else ''
+    canon = '' if noindex else f'<link rel="canonical" href="{url}">'
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(desc)}">
+{robots}{canon}
+<meta name="google-site-verification" content="4cG-Xgdo_r61ClE7yeh8MrbAPYSqcxFUXi9z2Y-alfo">
+<meta name="msvalidate.01" content="1E87C6B7FD19545AFC1FB12AB9DDC39A">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{BRAND}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{BASE}/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(title)}">
+<meta name="twitter:description" content="{esc(desc)}">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/assets/css/style.css">
+<script type="application/ld+json">{ld}</script>
+{ld_extra}
+</head>
+<body>
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="/"><span class="mark">F</span><span>Figur<em>inhas</em></span></a>
+    <nav>{''.join(f'<a href="{h}">{t}</a>' for t, h in NAV)}</nav>
+  </div>
+</header>
+<main>
+<div class="ad-slot leader-slot" data-slot="page-top"></div>
+"""
+
+
+SISTERS = [
+    ("PhotoMint", "P", "#AEEA00", "https://photomint.pages.dev", "Editor de fotos no navegador — recorte, ajuste e monte suas fotos"),
+    ("Nomes do Brasil", "N", "#009739", "https://nomes-brasil.pages.dev", "Significado dos nomes: origem, variantes e nomes parecidos"),
+    ("WebMint", "W", "#25FB8E", "https://webmintpk.pages.dev", "Todos os nossos sites gratuitos em um só lugar"),
+]
+
+
+def sisters():
+    cards = "".join(
+        f'<a class="sister-card" style="--sc:{c}" href="{u}">'
+        f'<span class="sister-mark">{m}</span><span class="sister-body"><strong>{n}</strong>'
+        f'<span>{d}</span></span><span class="sister-go">Abrir →</span></a>'
+        for n, m, c, u, d in SISTERS)
+    return f"""<section class="sisters">
+  <h2>Sites relacionados</h2>
+  <div class="sister-grid">{cards}</div>
+</section>
+"""
+
+
+DIRECTORY = [('Study & Scholarships',
+  [('ScholarPath', 'https://web.scholarpath.workers.dev', 'Scholarships for Pakistani students'),
+   ('Scholarship Deadline Wire', 'https://scholarship-deadline-wire.pages.dev', 'Verified scholarship deadlines, dated'),
+   ('Meritwala', 'https://meritwala.pages.dev', 'MDCAT merit calculator'),
+   ('GradeHisab', 'https://gradehisab.pages.dev', 'GPA & CGPA calculator'),
+   ('Typing Test Hub', 'https://typingtesthub.pages.dev', 'Typing speed test & courses'),
+   ('FundsProof', 'https://fundsproof.pages.dev', 'Proof-of-funds calculator for visas')]),
+ ('Travel & Visas',
+  [('ETA Atlas', 'https://eta-atlas.pages.dev', 'ETA, ESTA & ETIAS checker'),
+   ('Arrival Atlas', 'https://arrival-atlas.pages.dev', 'Digital arrival forms guide'),
+   ('Travel Rules Wire', 'https://travel-rules-wire.pages.dev', 'Travel rules, dated changes'),
+   ('Descent Atlas', 'https://citizenship-atlas.pages.dev', 'Citizenship by descent checker'),
+   ('Work-Abroad Finder', 'https://work-abroad-finder.pages.dev', 'Work abroad by passport & age'),
+   ('UAE Fines Hub', 'https://uae-fines-hub.pages.dev', 'UAE fines & overstay costs'),
+   ('Gulf Settlement Wire', 'https://gulf-settlement-wire.pages.dev', 'Gulf gratuity & settlement rights'),
+   ('PaperChain', 'https://paperchain.pages.dev', 'Apostille & attestation chain builder'),
+   ('Family Rights Atlas', 'https://family-rights-atlas.pages.dev', 'Spouse & dependant rights abroad'),
+   ('CertRoute', 'https://certroute.pages.dev', 'Vaccine certificate checker'),
+   ('CanIPackIt', 'https://canipackit.pages.dev', 'Can I pack this food? Border checker')]),
+ ('Creator Tools',
+  [('CreatorFlow', 'https://creatorsflow-ai.pages.dev', 'Free tools for YouTubers'),
+   ('SubtitleFlow', 'https://subtitleflow-ai.pages.dev', 'Subtitle tools & converters'),
+   ('Creator Money Wire', 'https://creator-money-wire.pages.dev', 'YouTube pay & policy news'),
+   ('YT Earnings', 'https://yt-earnings.pages.dev', 'YouTube money calculator'),
+   ('PriceMyDeal', 'https://pricemydeal.pages.dev', 'Brand-deal price calculator'),
+   ('CutMint', 'https://cutmint.pages.dev', 'Auto video editor in your browser'),
+   ('SoundMint', 'https://soundmint-b7t.pages.dev', 'Beat maker & voice studio'),
+   ('ToonMint', 'https://toonmint.pages.dev', 'Cartoon & animation maker'),
+   ('PhotoMint', 'https://photomint.pages.dev', 'Photo editor & ID photos'),
+   ('GuestMint', 'https://guestmint.pages.dev', 'Record podcast guests remotely'),
+   ('ClipMint', 'https://clipmint-580.pages.dev', 'Shorts clipping & captions service')]),
+ ('Money & Pakistan Tools',
+  [('PakCalc', 'https://pakcalc.pages.dev', 'Pakistan income tax calculator'),
+   ('BijliHisab', 'https://bijlihisab.pages.dev', 'Electricity bill calculator'),
+   ('PhoneHisab', 'https://phonehisab.pages.dev', 'Mobile PTA tax calculator')]),
+ ('Everyday Tools',
+  [('Data File Workbench', 'https://datafileworkbench.pages.dev', 'Convert & clean data files'),
+   ('PDF Tools Hub', 'https://pdftoolshub.pages.dev', 'PDF tools in your browser'),
+   ('Image Tools Hub', 'https://imagetoolshub-38j.pages.dev', 'Image tools in your browser'),
+   ('Text Tools Hub', 'https://texttoolshub.pages.dev', 'Word counter & text tools'),
+   ('DraftMint', 'https://draftmint.pages.dev', 'Writing tools & word finder'),
+   ('Datemint', 'https://datemint.pages.dev', 'Age & date calculators'),
+   ('Qraftly', 'https://qraftly.pages.dev', 'QR code maker'),
+   ('PehchanPhoto', 'https://pehchanphoto.pages.dev', 'ID photo maker')]),
+ ('Fun & Entertainment',
+  [('Playpocket', 'https://playpocket.pages.dev', '200 free browser games'),
+   ('Dreamland', 'https://dreamlandhd.pages.dev', 'Free legal movies & anime'),
+   ('Dreamland Audio', 'https://dreamland-audio.pages.dev', 'Free audiobooks read aloud'),
+   ('AniMint', 'https://animint.pages.dev', 'Anime charts, seasons & manga'),
+   ('Anime Watch-Order Wire', 'https://anime-watch-order-wire.pages.dev', 'Anime watch orders & filler skips'),
+   ('Whirlpop', 'https://whirlpop.pages.dev', 'Spin wheel & name picker'),
+   ('PartyMint', 'https://partymint.pages.dev', 'Multiplayer party games on phones')]),
+ ('Hub', [('WebMint', 'https://webmintpk.pages.dev', 'All our sites in one hub')])]
+
+
+def directory():
+    groups = ""
+    for gname, entries in DIRECTORY:
+        links = "".join(
+            f'<li><a href="{u}"><strong>{esc(n)}</strong> — {esc(l)}</a></li>'
+            for n, u, l in entries)
+        groups += f'<div class="fleet-group"><h3>{esc(gname)}</h3><ul>{links}</ul></div>'
+    return ('<section class="fleet-dir" id="all-our-websites">\n'
+            '  <h2>All our websites</h2>\n'
+            '  <p class="small">Every free tool and guide in the WebMint fleet — one family, no sign-ups.</p>\n'
+            f'  <div class="fleet-grid">{groups}</div>\n'
+            '</section>\n')
+
+
+def foot(with_directory=False):
+    return f"""<div class="ad-slot" data-slot="page-bottom"></div>
+</main>
+{sisters()}
+{ directory() if with_directory else ''}
+<footer class="site-foot">
+  <div class="foot-in">
+  <p><strong>{BRAND}</strong> — criar figurinhas para WhatsApp com as suas fotos e baixar pacotes de figurinhas originais, tudo grátis e sem cadastro. Verificado em {CHECKED}.</p>
+  <p class="small">As suas fotos são processadas no seu próprio aparelho e nunca são enviadas para os nossos servidores. As figurinhas dos pacotes são arte original criada para este site.</p>
+  <p class="small"><a href="/sobre/">Sobre</a> · <a href="/privacidade/">Privacidade</a> · <a href="/#all-our-websites">Todos os nossos sites</a></p>
+  </div>
+</footer>
+<script src="/assets/js/ads.js" defer></script>
+</body>
+</html>
+"""
+
+
+def breadcrumb_ld(items):
+    data = {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": BASE + p}
+                                for i, (n, p) in enumerate(items)]}
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
+
+
+def faq_ld(items):
+    return ('<script type="application/ld+json">' + json.dumps({
+        "@context": "https://schema.org", "@type": "FAQPage",
+        "mainEntity": [{"@type": "Question", "name": q,
+                        "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]},
+        ensure_ascii=False) + '</script>')
+
+
+def faq_html(items):
+    return "<section>\n  <h2>Perguntas frequentes</h2>\n" + "".join(
+        f"  <h3>{esc(q)}</h3>\n  <p>{esc(a)}</p>\n" for q, a in items) + "</section>"
+
+
+def page(title, desc, path, body, ld_extra="", scripts=""):
+    html = head(title, desc, path, ld_extra) + body + foot(with_directory=(path == "/"))
+    if scripts:
+        html = html.replace("</body>", scripts + "\n</body>")
+    return html
+
+
+def sticker_url(pack, sslug):
+    return f"/figurinhas/{pack['slug']}/{sslug}.webp"
+
+
+def pack_card(p):
+    figs = "".join(
+        f'<img src="{sticker_url(p, s)}" alt="{esc(a)}" loading="lazy" width="56" height="56">'
+        for s, a, _ in p["stickers"][:4])
+    return (f'<a class="card" href="/pacotes/{p["slug"]}/">'
+            f'<span class="card-title">{esc(p["name"])}</span>'
+            f'<span class="card-figs">{figs}</span>'
+            f'<span class="card-ex">{esc(p["desc"])}</span>'
+            f'<span class="card-go">Ver o pacote e baixar →</span></a>')
+
+
+PAGES = {}
+
+# ------------------------------------------------------------------ home
+HOME_FAQ = [
+    ("Como criar figurinhas para WhatsApp de graça?",
+     "Abra o criador, escolha uma foto sua, enquadre no quadrado, escolha o fundo (transparente, colorido ou círculo), escreva um texto se quiser e adicione ao pacote. Repita até montar de 3 a 30 figurinhas, baixe o pacote e adicione ao WhatsApp com um aplicativo de figurinhas — o passo a passo completo está na página Como adicionar."),
+    ("As minhas fotos são enviadas para algum servidor?",
+     "Não. O criador funciona inteiro dentro do seu navegador: a foto é recortada, convertida e empacotada no seu próprio aparelho. Nada é enviado para nós — você pode conferir fechando a internet depois que a página carrega: a ferramenta continua funcionando."),
+    ("Qual é o tamanho certo de uma figurinha do WhatsApp?",
+     "512×512 pixels, no formato WebP e com até 100 KB por figurinha. É exatamente o que o nosso criador entrega — você não precisa se preocupar com tamanho nem formato."),
+    ("Por que o site não adiciona o pacote direto no meu WhatsApp?",
+     "Porque isso não existe: o WhatsApp não oferece importação oficial de pacotes pelo navegador. O caminho que funciona é baixar o pacote e importá-lo com um aplicativo de figurinhas (gratuito, na loja do seu celular). Site que promete adicionar direto está escondendo alguma etapa de você."),
+    ("As figurinhas dos pacotes prontos são livres para usar?",
+     "Sim, para uso pessoal nas suas conversas. Toda a arte dos pacotes foi criada originalmente para este site — nenhum personagem de desenho, marca ou pessoa real."),
+]
+PAGES["index.html"] = page(
+    "Figurinhas para WhatsApp — criar figurinhas com suas fotos e baixar pacotes grátis",
+    "Crie figurinhas para WhatsApp com as suas fotos (512×512 WebP, prontas para usar) e baixe pacotes de figurinhas originais de bom dia, boa noite, parabéns, engraçadas e mais. Grátis, sem cadastro, e suas fotos nunca saem do seu aparelho.",
+    "/", f"""
+<section class="hero">
+  <span class="kicker">Grátis · sem cadastro · suas fotos não saem do celular</span>
+  <h1>Figurinhas para <span class="hl">WhatsApp</span></h1>
+  <p class="lede">Transforme as suas fotos em figurinhas no tamanho exato do WhatsApp (512×512, WebP, até 100 KB) ou baixe pacotes prontos de arte original: bom dia, boa noite, parabéns, engraçadas, frases de carinho, animais fofos e profissões.</p>
+  <p><a class="btn" href="/criar/">Criar minha figurinha agora</a> <a class="btn dark" href="/pacotes/">Ver pacotes prontos</a></p>
+</section>
+<section>
+  <h2>Como funciona o criador</h2>
+  <ol class="steps">
+    <li><strong>Escolha uma foto sua</strong> — da galeria, arrastando o arquivo ou colando da área de transferência.</li>
+    <li><strong>Enquadre e personalize</strong> — preencha o quadrado, deixe a foto inteira com fundo transparente ou colorido, ou recorte em círculo; arraste para reposicionar e escreva um texto com contorno de figurinha.</li>
+    <li><strong>Monte o pacote</strong> — adicione de 3 a 30 figurinhas, dê um nome ao pacote e baixe o arquivo .zip.</li>
+    <li><strong>Adicione ao WhatsApp</strong> — com um aplicativo de figurinhas gratuito, seguindo o <a href="/como-adicionar/">passo a passo honesto</a>.</li>
+  </ol>
+  <div class="note-box"><strong>Privacidade de verdade:</strong> todo o processamento acontece no seu navegador. Suas fotos nunca são enviadas para servidor nenhum — nem para o nosso.</div>
+</section>
+<section>
+  <h2>Pacotes de figurinhas prontos</h2>
+  <p>{len(PACKS)} pacotes · {TOTAL_STICKERS} figurinhas de arte original, já no formato certo do WhatsApp. Baixe o pacote inteiro em .zip ou figurinha por figurinha.</p>
+  <div class="cards">
+    {''.join(pack_card(p) for p in PACKS)}
+  </div>
+</section>
+{faq_html(HOME_FAQ)}
+""", faq_ld(HOME_FAQ))
+
+# ------------------------------------------------------------------ criar
+CRIAR_FAQ = [
+    ("Qual foto fica melhor como figurinha?",
+     "Fotos com o assunto bem no centro e fundo simples funcionam melhor: rosto, pet, um objeto. No modo “Preencher”, você pode arrastar e dar zoom para enquadrar só o que importa."),
+    ("O que o modo “fundo transparente” faz?",
+     "Ele mantém a sua foto inteira, sem cortar nada, e completa o quadrado com transparência — a figurinha aparece no WhatsApp só com a foto, sem bordas. Já o modo “Preencher” corta as sobras para a foto ocupar o quadrado todo."),
+    ("Posso colocar texto na figurinha?",
+     "Pode: um texto em cima e um embaixo, com o contorno grosso branco-e-preto clássico das figurinhas de frases. Escreva curto — figurinha boa se lê de relance."),
+    ("Quantas figurinhas cabem num pacote?",
+     "O WhatsApp aceita pacotes de 3 a 30 figurinhas. Se o seu pacote tiver menos de 3, o aplicativo de figurinhas vai pedir para completar — crie pelo menos 3 antes de baixar."),
+    ("A figurinha sai em qual formato?",
+     "WebP de 512×512 pixels com transparência e até 100 KB — a especificação oficial das figurinhas estáticas do WhatsApp. Se uma foto muito detalhada passar do limite, o criador avisa em vez de entregar arquivo errado."),
+]
+PAGES["criar/index.html"] = page(
+    "Criar figurinhas para WhatsApp — faça figurinhas com suas fotos, grátis",
+    "Crie figurinhas para WhatsApp com as suas fotos: recorte quadrado ou círculo, fundo transparente ou colorido, texto com contorno, saída em WebP 512×512 até 100 KB e pacote .zip para baixar. Tudo no seu navegador — suas fotos não são enviadas para servidor nenhum.",
+    "/criar/", f"""
+<section class="hero">
+  <span class="kicker">Criador de figurinhas · 100% no seu navegador</span>
+  <h1>Criar figurinhas para <span class="hl">WhatsApp</span></h1>
+  <p class="lede">Escolha uma foto, enquadre, personalize e monte o seu pacote. <strong>Suas fotos são processadas no seu próprio aparelho e nunca enviadas para os nossos servidores.</strong> A saída já vem no ponto: WebP 512×512, com transparência e até 100 KB.</p>
+</section>
+<div id="soltar" role="button" tabindex="0" aria-label="Escolher uma foto para virar figurinha">
+  Toque aqui para escolher uma foto — ou arraste o arquivo para cá, ou cole (Ctrl+V)
+  <input id="foto" type="file" accept="image/*" hidden>
+</div>
+<div class="maker">
+  <div class="stage-wrap">
+    <canvas id="palco" width="512" height="512"></canvas>
+    <div id="palco-vazio"><span style="font-size:2.2rem">🖼️</span><span>Sua figurinha aparece aqui.<br>Escolha uma foto para começar.</span></div>
+  </div>
+  <div class="controls">
+    <div>
+      <span class="small" style="font-weight:800;color:var(--ink)">COMO A FOTO ENTRA NO QUADRADO</span>
+      <div class="mode-row" style="margin-top:6px">
+        <button type="button" data-modo="cover" class="ativo">Preencher (cortar sobras)</button>
+        <button type="button" data-modo="contain">Inteira, fundo transparente</button>
+        <button type="button" data-modo="color">Inteira, fundo colorido</button>
+        <button type="button" data-modo="circle">Círculo</button>
+      </div>
+    </div>
+    <label id="cor-wrap" style="display:none">Cor do fundo
+      <input type="color" id="cor-fundo" value="#D500F9">
+    </label>
+    <label>Zoom
+      <input type="range" id="zoom" min="0.5" max="3" step="0.01" value="1">
+    </label>
+    <label>Texto de cima
+      <input type="text" id="texto-cima" maxlength="42" placeholder="Ex.: BOM DIA">
+    </label>
+    <label>Texto de baixo
+      <input type="text" id="texto-baixo" maxlength="42" placeholder="Ex.: TURMA DO BAIRRO">
+    </label>
+    <p class="small" style="margin:0">Dica: arraste a foto no quadrado para reposicionar.</p>
+    <div class="btn-row">
+      <button type="button" class="btn" id="adicionar">Adicionar ao pacote</button>
+      <button type="button" class="btn dark" id="baixar-uma">Baixar só esta figurinha</button>
+    </div>
+    <p id="status" role="status">Escolha uma foto para começar o seu pacote.</p>
+  </div>
+</div>
+<section>
+  <h2>Seu pacote</h2>
+  <p id="pacote-contagem">Seu pacote está vazio — crie a primeira figurinha.</p>
+  <div class="pack-list" id="pacote-lista"></div>
+  <div class="controls" style="max-width:520px">
+    <label>Nome do pacote
+      <input type="text" id="nome-pacote" maxlength="60" placeholder="Ex.: Família Silva">
+    </label>
+    <label>Seu nome (autor do pacote)
+      <input type="text" id="autor-pacote" maxlength="40" placeholder="Ex.: Maria">
+    </label>
+  </div>
+  <p style="margin-top:14px"><button type="button" class="btn" id="baixar-pacote" disabled>Baixar pacote (.zip)</button></p>
+  <p class="small">Baixou? Agora siga o <a href="/como-adicionar/">passo a passo para adicionar o pacote ao WhatsApp</a> — leva dois minutos e usa um aplicativo de figurinhas gratuito.</p>
+</section>
+{faq_html(CRIAR_FAQ)}
+""", faq_ld(CRIAR_FAQ) + ('<script type="application/ld+json">' + json.dumps({
+    "@context": "https://schema.org", "@type": "WebApplication",
+    "name": "Criador de Figurinhas para WhatsApp — Figurinhas",
+    "url": BASE + "/criar/", "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"},
+    "description": "Crie figurinhas para WhatsApp com suas fotos: WebP 512×512 até 100 KB, processado no navegador."},
+    ensure_ascii=False) + '</script>') + breadcrumb_ld([(BRAND, "/"), ("Criar figurinhas", "/criar/")]),
+    scripts='<script src="/assets/js/zip.js" defer></script><script src="/assets/js/criar.js" defer></script>')
+
+# ------------------------------------------------------------------ pacotes
+PAGES["pacotes/index.html"] = page(
+    "Pacotes de figurinhas para WhatsApp — bom dia, boa noite, parabéns e mais",
+    f"Baixe {len(PACKS)} pacotes de figurinhas para WhatsApp com {TOTAL_STICKERS} figurinhas de arte original: bom dia, boa noite, parabéns, engraçadas, frases de carinho, animais fofos e profissões. WebP 512×512, grátis.",
+    "/pacotes/", f"""
+<section class="hero">
+  <span class="kicker">{len(PACKS)} pacotes · {TOTAL_STICKERS} figurinhas · arte original</span>
+  <h1>Pacotes de <span class="hl">figurinhas</span></h1>
+  <p class="lede">Cada pacote já vem no formato exato do WhatsApp (WebP 512×512 com transparência, até 100 KB por figurinha). Baixe o pacote inteiro em .zip ou pegue figurinhas uma a uma — e veja <a href="/como-adicionar/">como adicionar ao WhatsApp</a>.</p>
+</section>
+<div class="cards">
+  {''.join(pack_card(p) for p in PACKS)}
+</div>
+<section>
+  <h2>Prefere figurinhas com as suas fotos?</h2>
+  <p>Use o <a href="/criar/">criador de figurinhas</a>: ele transforma qualquer foto sua em figurinha no tamanho certo e monta o pacote para você baixar — tudo no seu navegador, sem enviar a foto para ninguém.</p>
+</section>
+""", breadcrumb_ld([(BRAND, "/"), ("Pacotes de figurinhas", "/pacotes/")]))
+
+for p in PACKS:
+    cells = "".join(
+        f'<figure class="fig-cell"><img src="{sticker_url(p, s)}" alt="{esc(a)}" loading="lazy" width="512" height="512">'
+        f'<span class="fig-name">{esc(cap)}</span>'
+        f'<a href="{sticker_url(p, s)}" download>Baixar esta (.webp)</a></figure>'
+        for s, a, cap in p["stickers"])
+    items_ld = ('<script type="application/ld+json">' + json.dumps({
+        "@context": "https://schema.org", "@type": "ItemList",
+        "name": p["name"],
+        "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": cap,
+                             "image": BASE + sticker_url(p, s)}
+                            for i, (s, a, cap) in enumerate(p["stickers"])]},
+        ensure_ascii=False) + '</script>')
+    others = "".join(pack_card(x) for x in PACKS if x["slug"] != p["slug"])
+    PAGES[f"pacotes/{p['slug']}/index.html"] = page(
+        f"{p['name']} para WhatsApp — pacote grátis para baixar",
+        f"Baixe o pacote {p['name']} para WhatsApp: {len(p['stickers'])} figurinhas em WebP 512×512 com transparência, arte original. {p['desc']}",
+        f"/pacotes/{p['slug']}/", f"""
+<nav class="crumbs"><a href="/">Início</a> › <a href="/pacotes/">Pacotes</a> › <strong>{esc(p['short'])}</strong></nav>
+<section class="hero">
+  <span class="kicker">Pacote pronto · {len(p['stickers'])} figurinhas · WebP 512×512</span>
+  <h1>{esc(p['name'])}</h1>
+  <p class="lede">{esc(p['desc'])}</p>
+  <p><a class="btn" href="/downloads/{p['slug']}.zip">Baixar o pacote inteiro (.zip)</a></p>
+  <p class="small">Depois de baixar, siga o <a href="/como-adicionar/">passo a passo para adicionar ao WhatsApp</a>.</p>
+</section>
+<div class="fig-grid">
+{cells}
+</div>
+<section>
+  <h2>Sobre este pacote</h2>
+  <ul class="notes">
+    <li><strong>Arte original</strong> criada para este site — nenhum personagem protegido, marca ou pessoa real.</li>
+    <li><strong>Formato certo:</strong> cada figurinha é um WebP de 512×512 pixels com transparência e menos de 100 KB, a especificação do WhatsApp.</li>
+    <li><strong>Uso pessoal livre</strong> nas suas conversas e grupos.</li>
+  </ul>
+</section>
+<section>
+  <h2>Outros pacotes</h2>
+  <div class="cards">{others}</div>
+</section>
+""", items_ld + breadcrumb_ld([(BRAND, "/"), ("Pacotes", "/pacotes/"), (p["name"], f"/pacotes/{p['slug']}/")]))
+
+# ------------------------------------------------------------------ como adicionar
+ADD_FAQ = [
+    ("Por que preciso de um aplicativo de figurinhas?",
+     "Porque o WhatsApp só aceita pacotes novos pelo aplicativo dele quando eles chegam por um aplicativo de figurinhas (sticker app) instalado no celular. Não existe importação oficial pelo navegador — nenhum site consegue pular essa etapa, e quem promete isso está escondendo a etapa de você."),
+    ("O aplicativo de figurinhas é pago?",
+     "Existem vários gratuitos na Play Store (Android) e na App Store (iPhone). Procure por “figurinhas para WhatsApp” ou “sticker maker” e escolha um bem avaliado. O passo a passo é o mesmo em quase todos."),
+    ("Preciso descompactar o arquivo .zip?",
+     "Na maioria dos celulares, sim — e é simples: no Android, abra o app Arquivos e toque no .zip para extrair; no iPhone, abra o app Arquivos e toque no .zip, que ele descompacta sozinho. Alguns aplicativos de figurinhas aceitam importar a pasta extraída ou até os arquivos .webp direto."),
+    ("O pacote que eu criei com minhas fotos segue o mesmo caminho?",
+     "Segue. O .zip baixado do criador tem as suas figurinhas em .webp mais o ícone da bandeja (tray.png) — é só importar pelo aplicativo de figurinhas do mesmo jeito."),
+    ("Quantas figurinhas um pacote pode ter?",
+     "De 3 a 30 figurinhas por pacote. Nossos pacotes prontos têm 6; o criador deixa você montar pacotes com até 30 das suas fotos."),
+]
+PAGES["como-adicionar/index.html"] = page(
+    "Como adicionar figurinhas ao WhatsApp — o passo a passo verdadeiro",
+    "Aprenda como adicionar pacotes de figurinhas ao WhatsApp: baixe o .zip, descompacte e importe com um aplicativo de figurinhas gratuito. Sem promessa falsa de “adicionar direto” — o WhatsApp não tem importação pelo navegador.",
+    "/como-adicionar/", f"""
+<section class="hero">
+  <span class="kicker">Passo a passo · Android e iPhone</span>
+  <h1>Como adicionar figurinhas ao <span class="hl">WhatsApp</span></h1>
+  <p class="lede">Vamos ser diretos: <strong>o WhatsApp não tem importação oficial de pacotes pelo navegador</strong>. Nenhum site — nem o nosso — consegue colocar o pacote direto no seu WhatsApp. O caminho que funciona de verdade é este, e leva uns dois minutos:</p>
+</section>
+<section>
+  <h2>O passo a passo</h2>
+  <ol class="steps">
+    <li><strong>Baixe o pacote.</strong> Escolha um <a href="/pacotes/">pacote pronto</a> ou <a href="/criar/">crie o seu</a> e baixe o arquivo .zip.</li>
+    <li><strong>Descompacte o .zip.</strong> No Android: abra o app <em>Arquivos</em> (ou <em>Files do Google</em>), encontre o .zip na pasta Downloads e toque em “Extrair”. No iPhone: abra o app <em>Arquivos</em> e toque no .zip — ele descompacta sozinho. Dentro estão as figurinhas em .webp (e o tray.png, o ícone do pacote).</li>
+    <li><strong>Instale um aplicativo de figurinhas.</strong> Na Play Store ou na App Store, procure por “figurinhas para WhatsApp” ou “sticker maker”. Há vários gratuitos e bem avaliados; escolha um e instale.</li>
+    <li><strong>Importe as figurinhas.</strong> No aplicativo, crie um pacote novo (botão “+” ou “Criar pacote”), dê um nome a ele, adicione os arquivos .webp que você descompactou e toque em <strong>“Adicionar ao WhatsApp”</strong> (ou “Salvar pacote”).</li>
+    <li><strong>Confirme e use.</strong> O WhatsApp abre pedindo confirmação — toque em “Salvar”. Pronto: abra uma conversa, toque no ícone de figurinhas e o seu pacote estará lá.</li>
+  </ol>
+  <div class="warn-box"><strong>Se algo der errado:</strong> pacote com menos de 3 figurinhas é recusado (complete com mais algumas); figurinha fora do formato WebP 512×512 até 100 KB também. As nossas já saem no formato certo — se você montar o pacote com figurinhas de outros lugares, confira o tamanho delas.</div>
+</section>
+{faq_html(ADD_FAQ)}
+""", faq_ld(ADD_FAQ) + breadcrumb_ld([(BRAND, "/"), ("Como adicionar ao WhatsApp", "/como-adicionar/")]))
+
+# ------------------------------------------------------------------ sobre / privacidade / 404
+PAGES["sobre/index.html"] = page(
+    "Sobre o Figurinhas — quem faz e como as figurinhas são criadas",
+    "O Figurinhas é um site brasileiro gratuito para criar figurinhas de WhatsApp com suas fotos e baixar pacotes de arte original. Sem cadastro, sem envio de fotos para servidor.",
+    "/sobre/", f"""
+<section class="hero">
+  <span class="kicker">Sobre</span>
+  <h1>Sobre o <span class="hl">Figurinhas</span></h1>
+  <p class="lede">Um site brasileiro, gratuito e sem cadastro, para criar figurinhas com as suas fotos e baixar pacotes prontos de arte original.</p>
+</section>
+<section>
+  <h2>Nossas regras</h2>
+  <ul class="notes">
+    <li><strong>Suas fotos ficam com você.</strong> O criador roda inteiro no seu navegador; nenhuma foto é enviada para os nossos servidores. É uma escolha técnica e uma promessa pública.</li>
+    <li><strong>Arte original, sempre.</strong> As figurinhas dos pacotes foram desenhadas para este site. Nada de personagem de desenho ou de jogo, marca famosa ou meme de pessoa real — além de ser o certo, é o que a lei de direitos autorais manda.</li>
+    <li><strong>Formato de verdade.</strong> Figurinha estática de WhatsApp é WebP 512×512 com até 100 KB. Tudo aqui sai nesse formato — inclusive o que você cria.</li>
+    <li><strong>Sem promessa falsa.</strong> Não existe “adicionar direto ao WhatsApp” pelo navegador; a gente explica o caminho real em vez de fingir um botão mágico.</li>
+    <li><strong>Conteúdo para a família.</strong> Os pacotes são de bom dia, boa noite, parabéns, humor leve, carinho, animais e profissões — nada adulto, nada ofensivo.</li>
+  </ul>
+  <p>Hoje são <strong>{len(PACKS)} pacotes</strong> e <strong>{TOTAL_STICKERS} figurinhas</strong> prontas, mais o criador para você fazer as suas. Página verificada em {CHECKED}.</p>
+</section>
+""", breadcrumb_ld([(BRAND, "/"), ("Sobre", "/sobre/")]))
+
+PAGES["privacidade/index.html"] = page(
+    "Privacidade — Figurinhas",
+    "Política de privacidade do Figurinhas: suas fotos nunca saem do seu aparelho, não há cadastro, e os downloads são arquivos comuns.",
+    "/privacidade/", f"""
+<section class="hero">
+  <span class="kicker">Privacidade</span>
+  <h1>Política de <span class="hl">privacidade</span></h1>
+</section>
+<section>
+  <h2>O básico</h2>
+  <ul class="notes">
+    <li>O Figurinhas <strong>não tem cadastro</strong> e não pede nome, e-mail ou telefone.</li>
+    <li><strong>Suas fotos nunca saem do seu aparelho.</strong> O criador de figurinhas processa tudo no seu navegador (recorte, texto, conversão e o arquivo .zip). Nós não recebemos, não vemos e não guardamos as suas imagens.</li>
+    <li>Os pacotes prontos são arquivos estáticos: baixar um pacote é como baixar uma imagem qualquer.</li>
+    <li>Usamos estatísticas anônimas de visitas (quais páginas são abertas) para decidir quais pacotes criar.</li>
+    <li>Quando os anúncios forem ativados, serão servidos pela rede de anúncios (Adsterra), que pode usar cookies próprios conforme a política dela. Os espaços de anúncio ficam vazios até lá.</li>
+    <li>Links para outros sites (a nossa rede de sites gratuitos) levam a páginas com políticas próprias.</li>
+  </ul>
+  <p class="small">Página verificada em {CHECKED}.</p>
+</section>
+""", breadcrumb_ld([(BRAND, "/"), ("Privacidade", "/privacidade/")]))
+
+PAGES["404.html"] = head(
+    "Página não encontrada — Figurinhas",
+    "Essa página não existe. Crie uma figurinha ou baixe um pacote pronto.",
+    "/404.html", noindex=True) + f"""
+<section class="hero">
+  <span class="kicker">Erro 404</span>
+  <h1>Essa figurinha não está <span class="hl">aqui</span></h1>
+  <p class="lede">A página que você procura não existe — mas você pode criar a sua figurinha ou baixar um pacote pronto:</p>
+  <p><a class="btn" href="/criar/">Criar figurinha</a> <a class="btn dark" href="/pacotes/">Ver pacotes</a></p>
+</section>
+""" + foot()
+
+
+# ------------------------------------------------------------------ assets gerados
+def find_raw(pack_slug, sslug):
+    folder = os.path.join(ROOT, "art-raw", pack_slug)
+    needle = f"-{sslug}-0-"
+    for fn in sorted(os.listdir(folder)):
+        if needle in fn and fn.endswith(".webp"):
+            return os.path.join(folder, fn)
+    raise FileNotFoundError(f"arte bruta não encontrada: {pack_slug}/{sslug}")
+
+
+def build_stickers_and_zips():
+    from PIL import Image
+    for p in PACKS:
+        outdir = os.path.join(ROOT, "figurinhas", p["slug"])
+        os.makedirs(outdir, exist_ok=True)
+        webps = []
+        for sslug, alt, cap in p["stickers"]:
+            dst = os.path.join(outdir, sslug + ".webp")
+            n, q = to_sticker(find_raw(p["slug"], sslug), dst)
+            assert n <= 100 * 1024, f"{dst} passou de 100 KB ({n})"
+            webps.append((sslug, dst))
+        # tray icon 96x96 PNG a partir da primeira figurinha
+        first = Image.open(webps[0][1]).convert("RGBA").resize((96, 96), Image.LANCZOS)
+        tray_buf = io.BytesIO()
+        first.save(tray_buf, "PNG")
+        dl = os.path.join(ROOT, "downloads")
+        os.makedirs(dl, exist_ok=True)
+        meta = json.dumps({"nome": p["name"], "autor": BRAND, "figurinhas": len(webps),
+                           "criado_com": "Figurinhas — figurinhas para WhatsApp"},
+                          ensure_ascii=False, indent=2).encode("utf-8")
+        with zipfile.ZipFile(os.path.join(dl, p["slug"] + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
+            for i, (sslug, path) in enumerate(webps, 1):
+                z.write(path, f"{i:02d}.webp")
+            z.writestr("tray.png", tray_buf.getvalue())
+            z.writestr("pacote.json", meta)
+    print(f"figurinhas + zips OK: {TOTAL_STICKERS} figurinhas, {len(PACKS)} pacotes")
+
+
+def build_icons():
+    from PIL import Image, ImageDraw, ImageFont
+    accent = (213, 0, 249, 255)
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+    def icon(size):
+        img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        r = int(size * 0.18)
+        d.rounded_rectangle([0, 0, size - 1, size - 1], radius=r, fill=accent)
+        f = ImageFont.truetype(font_path, int(size * 0.62))
+        d.text((size / 2, size / 2), "F", font=f, fill=(255, 255, 255, 255), anchor="mm")
+        return img
+    icon(512).save(os.path.join(ROOT, "icon-512.png"))
+    icon(192).save(os.path.join(ROOT, "icon-192.png"))
+    icon(180).save(os.path.join(ROOT, "apple-touch-icon.png"))
+    icon(32).save(os.path.join(ROOT, "favicon-32.png"))
+    icon(16).save(os.path.join(ROOT, "favicon-16.png"))
+    # og.png 1200x630
+    og = Image.new("RGB", (1200, 630), (255, 255, 255))
+    d = ImageDraw.Draw(og)
+    d.rectangle([0, 0, 1200, 18], fill=(213, 0, 249))
+    f1 = ImageFont.truetype(font_path, 92)
+    f2 = ImageFont.truetype(font_path, 40)
+    d.text((60, 200), "Figurinhas", font=f1, fill=(34, 16, 42))
+    d.text((60, 330), "Crie figurinhas para WhatsApp com suas fotos", font=f2, fill=(90, 77, 102))
+    d.text((60, 400), "e baixe pacotes originais grátis", font=f2, fill=(90, 77, 102))
+    os.makedirs(os.path.join(ROOT, "assets"), exist_ok=True)
+    og.save(os.path.join(ROOT, "assets", "og.png"))
+    print("ícones + og OK")
+
+
+def write(path, content):
+    full = os.path.join(ROOT, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8") as f:
+        f.write(content)
+
+
+def main():
+    build_stickers_and_zips()
+    build_icons()
+    for path, html in PAGES.items():
+        write(path, html)
+    urls = ["/", "/criar/", "/pacotes/", "/como-adicionar/", "/sobre/", "/privacidade/"]
+    urls += [f"/pacotes/{p['slug']}/" for p in PACKS]
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    sm += [f"<url><loc>{BASE}{u}</loc></url>" for u in urls]
+    sm.append("</urlset>")
+    write("sitemap.xml", "\n".join(sm) + "\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n")
+    write("site.webmanifest", json.dumps({
+        "name": BRAND, "short_name": BRAND, "start_url": "/", "display": "standalone",
+        "background_color": "#ffffff", "theme_color": ACCENT,
+        "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=1))
+    write(INDEXNOW_KEY + ".txt", INDEXNOW_KEY + "\n")
+    print(f"OK: {len(PAGES)} páginas · {len(PACKS)} pacotes · {TOTAL_STICKERS} figurinhas · sitemap {len(urls)} URLs")
+
+
+if __name__ == "__main__":
+    main()

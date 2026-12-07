@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>harness</title></head>
+<body>
+<pre id="result">RUNNING</pre>
+<script src="../assets/js/zip.js"></script>
+<script src="../assets/js/criar.js"></script>
+<script>
+(async function () {
+  var out = { steps: [] };
+  function step(name, ok, extra) {
+    out.steps.push({ name: name, ok: !!ok, extra: extra || "" });
+    if (!ok) out.failed = name;
+  }
+  try {
+    // foto de teste sintética 900x650: gradiente + ruído (estressa a compressão)
+    var src = document.createElement("canvas");
+    src.width = 900; src.height = 650;
+    var sctx = src.getContext("2d");
+    var g = sctx.createLinearGradient(0, 0, 900, 650);
+    g.addColorStop(0, "#ff8a00"); g.addColorStop(1, "#0045ff");
+    sctx.fillStyle = g; sctx.fillRect(0, 0, 900, 650);
+    var id = sctx.getImageData(0, 0, 900, 650);
+    for (var i = 0; i < id.data.length; i += 4) {
+      var n = (Math.random() * 60) | 0;
+      id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n;
+    }
+    sctx.putImageData(id, 0, 0);
+    sctx.fillStyle = "#ffffff";
+    sctx.beginPath(); sctx.arc(450, 325, 140, 0, Math.PI * 2); sctx.fill();
+    var img = new Image();
+    img.src = src.toDataURL("image/png");
+    await img.decode();
+    step("imagem de teste carregada", img.naturalWidth === 900);
+
+    var palco = document.createElement("canvas");
+    var modes = ["cover", "contain", "color", "circle"];
+    for (var m = 0; m < modes.length; m++) {
+      FigMaker.drawSticker(palco, img, {
+        mode: modes[m], zoom: 1, ox: 0, oy: 0, color: "#D500F9",
+        textTop: "BOM DIA", textBottom: "TESTE"
+      });
+      step("desenho modo " + modes[m], palco.width === 512 && palco.height === 512);
+      var blob = await FigMaker.canvasToWebp(palco, FigMaker.MAX_BYTES);
+      step("webp modo " + modes[m] + " <= 100KB", blob && blob.size <= FigMaker.MAX_BYTES,
+        blob ? blob.size + " bytes" : "sem blob");
+      if (m === 0) {
+        var bmp = await createImageBitmap(blob);
+        step("webp decodifica 512x512", bmp.width === 512 && bmp.height === 512);
+        var ab = await blob.arrayBuffer();
+        var bytes = new Uint8Array(ab);
+        var zip = FigZip.makeZip([
+          { name: "01.webp", data: bytes },
+          { name: "02.webp", data: bytes }
+        ]);
+        var zb = new Uint8Array(await zip.arrayBuffer());
+        step("zip do pacote gerado", zb[0] === 0x50 && zb[1] === 0x4b && zip.size > bytes.length);
+        // transparência: modo contain deve ter pixel de canto transparente
+        FigMaker.drawSticker(palco, img, { mode: "contain", zoom: 1, ox: 0, oy: 0 });
+        var px = palco.getContext("2d").getImageData(2, 2, 1, 1).data;
+        step("contain tem canto transparente", px[3] === 0, "alpha=" + px[3]);
+      }
+    }
+    out.done = true;
+  } catch (e) {
+    out.error = String(e && e.stack || e);
+  }
+  document.getElementById("result").textContent = "RESULT " + JSON.stringify(out);
+})();
+</script>
+</body>
+</html>

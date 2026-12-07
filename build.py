@@ -7,6 +7,8 @@ e de todas as cores da frota). Verificado em 7 de dezembro de 2026.
 REGRAS DO PRODUTO:
 - O criador roda 100% no navegador do visitante: nenhuma foto é enviada
   para servidor. Essa frase é promessa pública e está nas páginas.
+- Rascunhos do criador ficam salvos SOMENTE no navegador do visitante
+  (IndexedDB, "salvo neste aparelho") — nunca sobem para servidor.
 - Pacotes = arte ORIGINAL gerada para o site. Nenhum personagem
   protegido, nenhuma marca, nenhuma pessoa real.
 - Figurinha de verdade: WebP 512x512 com transparência, até 100 KB
@@ -233,71 +235,13 @@ def pack_card(p):
 
 PAGES = {}
 
-# ------------------------------------------------------------------ home
-HOME_FAQ = [
-    ("Como criar figurinhas para WhatsApp de graça?",
-     "Abra o criador, escolha uma foto sua, enquadre no quadrado, escolha o fundo (transparente, colorido ou círculo), escreva um texto se quiser e adicione ao pacote. Repita até montar de 3 a 30 figurinhas, baixe o pacote e adicione ao WhatsApp com um aplicativo de figurinhas — o passo a passo completo está na página Como adicionar."),
-    ("As minhas fotos são enviadas para algum servidor?",
-     "Não. O criador funciona inteiro dentro do seu navegador: a foto é recortada, convertida e empacotada no seu próprio aparelho. Nada é enviado para nós — você pode conferir fechando a internet depois que a página carrega: a ferramenta continua funcionando."),
-    ("Qual é o tamanho certo de uma figurinha do WhatsApp?",
-     "512×512 pixels, no formato WebP e com até 100 KB por figurinha. É exatamente o que o nosso criador entrega — você não precisa se preocupar com tamanho nem formato."),
-    ("Por que o site não adiciona o pacote direto no meu WhatsApp?",
-     "Porque isso não existe: o WhatsApp não oferece importação oficial de pacotes pelo navegador. O caminho que funciona é baixar o pacote e importá-lo com um aplicativo de figurinhas (gratuito, na loja do seu celular). Site que promete adicionar direto está escondendo alguma etapa de você."),
-    ("As figurinhas dos pacotes prontos são livres para usar?",
-     "Sim, para uso pessoal nas suas conversas. Toda a arte dos pacotes foi criada originalmente para este site — nenhum personagem de desenho, marca ou pessoa real."),
-]
-PAGES["index.html"] = page(
-    "Figurinhas para WhatsApp — criar figurinhas com suas fotos e baixar pacotes grátis",
-    "Crie figurinhas para WhatsApp com as suas fotos (512×512 WebP, prontas para usar) e baixe pacotes de figurinhas originais de bom dia, boa noite, parabéns, engraçadas e mais. Grátis, sem cadastro, e suas fotos nunca saem do seu aparelho.",
-    "/", f"""
-<section class="hero">
-  <span class="kicker">Grátis · sem cadastro · suas fotos não saem do celular</span>
-  <h1>Figurinhas para <span class="hl">WhatsApp</span></h1>
-  <p class="lede">Transforme as suas fotos em figurinhas no tamanho exato do WhatsApp (512×512, WebP, até 100 KB) ou baixe pacotes prontos de arte original: bom dia, boa noite, parabéns, engraçadas, frases de carinho, animais fofos e profissões.</p>
-  <p><a class="btn" href="/criar/">Criar minha figurinha agora</a> <a class="btn dark" href="/pacotes/">Ver pacotes prontos</a></p>
-</section>
-<section>
-  <h2>Como funciona o criador</h2>
-  <ol class="steps">
-    <li><strong>Escolha uma foto sua</strong> — da galeria, arrastando o arquivo ou colando da área de transferência.</li>
-    <li><strong>Enquadre e personalize</strong> — preencha o quadrado, deixe a foto inteira com fundo transparente ou colorido, ou recorte em círculo; arraste para reposicionar e escreva um texto com contorno de figurinha.</li>
-    <li><strong>Monte o pacote</strong> — adicione de 3 a 30 figurinhas, dê um nome ao pacote e baixe o arquivo .zip.</li>
-    <li><strong>Adicione ao WhatsApp</strong> — com um aplicativo de figurinhas gratuito, seguindo o <a href="/como-adicionar/">passo a passo honesto</a>.</li>
-  </ol>
-  <div class="note-box"><strong>Privacidade de verdade:</strong> todo o processamento acontece no seu navegador. Suas fotos nunca são enviadas para servidor nenhum — nem para o nosso.</div>
-</section>
-<section>
-  <h2>Pacotes de figurinhas prontos</h2>
-  <p>{len(PACKS)} pacotes · {TOTAL_STICKERS} figurinhas de arte original, já no formato certo do WhatsApp. Baixe o pacote inteiro em .zip ou figurinha por figurinha.</p>
-  <div class="cards">
-    {''.join(pack_card(p) for p in PACKS)}
-  </div>
-</section>
-{faq_html(HOME_FAQ)}
-""", faq_ld(HOME_FAQ))
-
-# ------------------------------------------------------------------ criar
-CRIAR_FAQ = [
-    ("Qual foto fica melhor como figurinha?",
-     "Fotos com o assunto bem no centro e fundo simples funcionam melhor: rosto, pet, um objeto. No modo “Preencher”, você pode arrastar e dar zoom para enquadrar só o que importa."),
-    ("O que o modo “fundo transparente” faz?",
-     "Ele mantém a sua foto inteira, sem cortar nada, e completa o quadrado com transparência — a figurinha aparece no WhatsApp só com a foto, sem bordas. Já o modo “Preencher” corta as sobras para a foto ocupar o quadrado todo."),
-    ("Posso colocar texto na figurinha?",
-     "Pode: um texto em cima e um embaixo, com o contorno grosso branco-e-preto clássico das figurinhas de frases. Escreva curto — figurinha boa se lê de relance."),
-    ("Quantas figurinhas cabem num pacote?",
-     "O WhatsApp aceita pacotes de 3 a 30 figurinhas. Se o seu pacote tiver menos de 3, o aplicativo de figurinhas vai pedir para completar — crie pelo menos 3 antes de baixar."),
-    ("A figurinha sai em qual formato?",
-     "WebP de 512×512 pixels com transparência e até 100 KB — a especificação oficial das figurinhas estáticas do WhatsApp. Se uma foto muito detalhada passar do limite, o criador avisa em vez de entregar arquivo errado."),
-]
-PAGES["criar/index.html"] = page(
-    "Criar figurinhas para WhatsApp — faça figurinhas com suas fotos, grátis",
-    "Crie figurinhas para WhatsApp com as suas fotos: recorte quadrado ou círculo, fundo transparente ou colorido, texto com contorno, saída em WebP 512×512 até 100 KB e pacote .zip para baixar. Tudo no seu navegador — suas fotos não são enviadas para servidor nenhum.",
-    "/criar/", f"""
-<section class="hero">
-  <span class="kicker">Criador de figurinhas · 100% no seu navegador</span>
-  <h1>Criar figurinhas para <span class="hl">WhatsApp</span></h1>
-  <p class="lede">Escolha uma foto, enquadre, personalize e monte o seu pacote. <strong>Suas fotos são processadas no seu próprio aparelho e nunca enviadas para os nossos servidores.</strong> A saída já vem no ponto: WebP 512×512, com transparência e até 100 KB.</p>
-</section>
+# ------------------------------------------------- o criador (herói do site)
+# O criador é o produto: ele aparece INTEIRO na página inicial (o visitante
+# já começa fazendo a primeira figurinha) e na página /criar/. O markup é
+# um só, compartilhado — os scripts (zip.js, rascunhos.js, criar.js) são
+# carregados nas duas páginas.
+MAKER_HTML = """
+<div id="criador">
 <div id="soltar" role="button" tabindex="0" aria-label="Escolher uma foto para virar figurinha">
   Toque aqui para escolher uma foto — ou arraste o arquivo para cá, ou cole (Ctrl+V)
   <input id="foto" type="file" accept="image/*" hidden>
@@ -352,6 +296,101 @@ PAGES["criar/index.html"] = page(
   <p style="margin-top:14px"><button type="button" class="btn" id="baixar-pacote" disabled>Baixar pacote (.zip)</button></p>
   <p class="small">Baixou? Agora siga o <a href="/como-adicionar/">passo a passo para adicionar o pacote ao WhatsApp</a> — leva dois minutos e usa um aplicativo de figurinhas gratuito.</p>
 </section>
+<section id="rascunhos" hidden>
+  <h2>Meus rascunhos</h2>
+  <p id="rascunhos-info"></p>
+  <p class="small">O rascunho fica <strong>salvo neste aparelho</strong>, no armazenamento do seu navegador — não vai para servidor nenhum. Ele some se você limpar os dados do navegador ou apagar aqui embaixo.</p>
+  <p><button type="button" class="btn dark" id="apagar-rascunhos">Apagar rascunhos</button></p>
+</section>
+</div>
+"""
+MAKER_SCRIPTS = ('<script src="/assets/js/zip.js" defer></script>'
+                 '<script src="/assets/js/rascunhos.js" defer></script>'
+                 '<script src="/assets/js/criar.js" defer></script>')
+
+# ------------------------------------------------------------------ home
+HOME_FAQ = [
+    ("Como criar figurinhas para WhatsApp de graça?",
+     "Abra o criador, escolha uma foto sua, enquadre no quadrado, escolha o fundo (transparente, colorido ou círculo), escreva um texto se quiser e adicione ao pacote. Repita até montar de 3 a 30 figurinhas, baixe o pacote e adicione ao WhatsApp com um aplicativo de figurinhas — o passo a passo completo está na página Como adicionar."),
+    ("As minhas fotos são enviadas para algum servidor?",
+     "Não. O criador funciona inteiro dentro do seu navegador: a foto é recortada, convertida e empacotada no seu próprio aparelho. Nada é enviado para nós — você pode conferir fechando a internet depois que a página carrega: a ferramenta continua funcionando."),
+    ("Qual é o tamanho certo de uma figurinha do WhatsApp?",
+     "512×512 pixels, no formato WebP e com até 100 KB por figurinha. É exatamente o que o nosso criador entrega — você não precisa se preocupar com tamanho nem formato."),
+    ("Por que o site não adiciona o pacote direto no meu WhatsApp?",
+     "Porque isso não existe: o WhatsApp não oferece importação oficial de pacotes pelo navegador. O caminho que funciona é baixar o pacote e importá-lo com um aplicativo de figurinhas (gratuito, na loja do seu celular). Site que promete adicionar direto está escondendo alguma etapa de você."),
+    ("Comecei um pacote e precisei sair. Perco as figurinhas?",
+     "Não: as figurinhas que você adiciona ao pacote ficam salvas como rascunho neste aparelho, no armazenamento do seu navegador. Ao voltar ao criador, elas são restauradas para você terminar o pacote. O rascunho não vai para servidor nenhum e some se você limpar os dados do navegador ou tocar em “Apagar rascunhos”."),
+    ("As figurinhas dos pacotes prontos são livres para usar?",
+     "Sim, para uso pessoal nas suas conversas. Toda a arte dos pacotes foi criada originalmente para este site — nenhum personagem de desenho, marca ou pessoa real."),
+]
+PAGES["index.html"] = page(
+    "Criar figurinhas para WhatsApp grátis — sua foto vira figurinha em segundos",
+    "Transforme suas fotos em figurinhas para WhatsApp aqui mesmo, de graça: WebP 512×512 até 100 KB, sem cadastro, e suas fotos nunca saem do seu aparelho. Rascunhos salvos neste aparelho e pacotes prontos de arte original para baixar.",
+    "/", f"""
+<section class="hero">
+  <span class="kicker">Criador de figurinhas · grátis · sem cadastro</span>
+  <h1>Sua foto vira <span class="hl">figurinha do WhatsApp</span> em segundos — grátis</h1>
+  <p class="lede">Escolha uma foto aqui embaixo e veja ela virar figurinha no formato exato do WhatsApp (WebP 512×512, até 100 KB). Monte um pacote com 3 a 30 figurinhas suas, baixe e pronto. <strong>Sem cadastro, sem instalar nada — e suas fotos nunca saem do seu aparelho.</strong></p>
+  <div class="hero-figs">
+    <img src="/figurinhas/bom-dia/sol.webp" alt="Figurinha de sol sorrindo dando joinha" width="96" height="96">
+    <img src="/figurinhas/animais/gato-acenando.webp" alt="Figurinha de gatinho laranja acenando" width="96" height="96">
+    <img src="/figurinhas/engracadas/gato-rindo.webp" alt="Figurinha de gato laranja rindo muito" width="96" height="96">
+    <span>Figurinhas prontas saem assim — as suas, com a sua foto, do mesmo jeito.</span>
+  </div>
+  <p class="small">Comece agora: o criador é a primeira coisa da página, é só escolher a primeira foto. Se sair no meio, suas figurinhas ficam <strong>salvas neste aparelho</strong> para você continuar depois.</p>
+</section>
+{MAKER_HTML}
+<section>
+  <h2>Como funciona o criador</h2>
+  <ol class="steps">
+    <li><strong>Escolha uma foto sua</strong> — da galeria, arrastando o arquivo ou colando da área de transferência.</li>
+    <li><strong>Enquadre e personalize</strong> — preencha o quadrado, deixe a foto inteira com fundo transparente ou colorido, ou recorte em círculo; arraste para reposicionar e escreva um texto com contorno de figurinha.</li>
+    <li><strong>Monte o pacote</strong> — adicione de 3 a 30 figurinhas, dê um nome ao pacote e baixe o arquivo .zip. Saiu no meio? O rascunho fica salvo neste aparelho.</li>
+    <li><strong>Adicione ao WhatsApp</strong> — com um aplicativo de figurinhas gratuito, seguindo o <a href="/como-adicionar/">passo a passo honesto</a>. (O WhatsApp não tem importação oficial pelo navegador — nenhum site adiciona direto, e a gente não finge que sim.)</li>
+  </ol>
+  <div class="note-box"><strong>Privacidade de verdade:</strong> todo o processamento acontece no seu navegador. Suas fotos nunca são enviadas para servidor nenhum — nem para o nosso. Os rascunhos também ficam só neste aparelho.</div>
+</section>
+<section>
+  <h2>Pacotes prontos</h2>
+  <p>Sem tempo de criar as suas? Baixe pacotes prontos: {len(PACKS)} pacotes · {TOTAL_STICKERS} figurinhas de arte original, já no formato certo do WhatsApp. Baixe o pacote inteiro em .zip ou figurinha por figurinha.</p>
+  <div class="cards">
+    {''.join(pack_card(p) for p in PACKS)}
+  </div>
+</section>
+{faq_html(HOME_FAQ)}
+""", faq_ld(HOME_FAQ) + ('<script type="application/ld+json">' + json.dumps({
+    "@context": "https://schema.org", "@type": "WebApplication",
+    "name": "Criador de Figurinhas para WhatsApp — Figurinhas",
+    "url": BASE + "/", "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"},
+    "description": "Crie figurinhas para WhatsApp com suas fotos: WebP 512×512 até 100 KB, processado no navegador, rascunhos salvos neste aparelho."},
+    ensure_ascii=False) + '</script>'), scripts=MAKER_SCRIPTS)
+
+# ------------------------------------------------------------------ criar
+CRIAR_FAQ = [
+    ("Qual foto fica melhor como figurinha?",
+     "Fotos com o assunto bem no centro e fundo simples funcionam melhor: rosto, pet, um objeto. No modo “Preencher”, você pode arrastar e dar zoom para enquadrar só o que importa."),
+    ("O que o modo “fundo transparente” faz?",
+     "Ele mantém a sua foto inteira, sem cortar nada, e completa o quadrado com transparência — a figurinha aparece no WhatsApp só com a foto, sem bordas. Já o modo “Preencher” corta as sobras para a foto ocupar o quadrado todo."),
+    ("Posso colocar texto na figurinha?",
+     "Pode: um texto em cima e um embaixo, com o contorno grosso branco-e-preto clássico das figurinhas de frases. Escreva curto — figurinha boa se lê de relance."),
+    ("Quantas figurinhas cabem num pacote?",
+     "O WhatsApp aceita pacotes de 3 a 30 figurinhas. Se o seu pacote tiver menos de 3, o aplicativo de figurinhas vai pedir para completar — crie pelo menos 3 antes de baixar."),
+    ("A figurinha sai em qual formato?",
+     "WebP de 512×512 pixels com transparência e até 100 KB — a especificação oficial das figurinhas estáticas do WhatsApp. Se uma foto muito detalhada passar do limite, o criador avisa em vez de entregar arquivo errado."),
+    ("Se eu fechar a página no meio do pacote, perco tudo?",
+     "Não. As figurinhas já adicionadas ficam salvas como rascunho neste aparelho (no armazenamento do seu navegador) e são restauradas quando você volta ao criador. Nada disso vai para servidor — e você apaga o rascunho quando quiser, no botão “Apagar rascunhos”."),
+]
+PAGES["criar/index.html"] = page(
+    "Criar figurinhas para WhatsApp — faça figurinhas com suas fotos, grátis",
+    "Crie figurinhas para WhatsApp com as suas fotos: recorte quadrado ou círculo, fundo transparente ou colorido, texto com contorno, saída em WebP 512×512 até 100 KB e pacote .zip para baixar. Tudo no seu navegador — suas fotos não são enviadas para servidor nenhum.",
+    "/criar/", f"""
+<section class="hero">
+  <span class="kicker">Criador de figurinhas · 100% no seu navegador</span>
+  <h1>Criar figurinhas para <span class="hl">WhatsApp</span></h1>
+  <p class="lede">Escolha uma foto, enquadre, personalize e monte o seu pacote. <strong>Suas fotos são processadas no seu próprio aparelho e nunca enviadas para os nossos servidores.</strong> A saída já vem no ponto: WebP 512×512, com transparência e até 100 KB. Se sair no meio, o pacote fica salvo como rascunho <strong>neste aparelho</strong> para você terminar depois.</p>
+</section>
+{MAKER_HTML}
 {faq_html(CRIAR_FAQ)}
 """, faq_ld(CRIAR_FAQ) + ('<script type="application/ld+json">' + json.dumps({
     "@context": "https://schema.org", "@type": "WebApplication",
@@ -360,7 +399,7 @@ PAGES["criar/index.html"] = page(
     "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"},
     "description": "Crie figurinhas para WhatsApp com suas fotos: WebP 512×512 até 100 KB, processado no navegador."},
     ensure_ascii=False) + '</script>') + breadcrumb_ld([(BRAND, "/"), ("Criar figurinhas", "/criar/")]),
-    scripts='<script src="/assets/js/zip.js" defer></script><script src="/assets/js/criar.js" defer></script>')
+    scripts=MAKER_SCRIPTS)
 
 # ------------------------------------------------------------------ pacotes
 PAGES["pacotes/index.html"] = page(
@@ -496,6 +535,7 @@ PAGES["privacidade/index.html"] = page(
   <ul class="notes">
     <li>O Figurinhas <strong>não tem cadastro</strong> e não pede nome, e-mail ou telefone.</li>
     <li><strong>Suas fotos nunca saem do seu aparelho.</strong> O criador de figurinhas processa tudo no seu navegador (recorte, texto, conversão e o arquivo .zip). Nós não recebemos, não vemos e não guardamos as suas imagens.</li>
+    <li><strong>Rascunhos ficam só no seu navegador.</strong> As figurinhas que você monta são salvas como rascunho no armazenamento local do seu navegador (neste aparelho) para você continuar depois. Elas não são enviadas para nós, não têm relação com cadastro nenhum e você pode apagá-las no botão “Apagar rascunhos” do criador — ou limpando os dados do navegador.</li>
     <li>Os pacotes prontos são arquivos estáticos: baixar um pacote é como baixar uma imagem qualquer.</li>
     <li>Usamos estatísticas anônimas de visitas (quais páginas são abertas) para decidir quais pacotes criar.</li>
     <li>Quando os anúncios forem ativados, serão servidos pela rede de anúncios (Adsterra), que pode usar cookies próprios conforme a política dela. Os espaços de anúncio ficam vazios até lá.</li>

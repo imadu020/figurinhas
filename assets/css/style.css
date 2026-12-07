@@ -91,6 +91,10 @@ ol.steps li{margin:.55em 0}
 .pack-item img{width:104px;height:104px;object-fit:contain;border:1.5px solid var(--line);border-radius:12px;background:repeating-conic-gradient(#f1e8f7 0% 25%, #fff 0% 50%) 0 0/20px 20px}
 .pack-item button{display:block;margin:6px auto 0;background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:3px 10px;font-weight:700;cursor:pointer;font-size:.85rem}
 .pack-item button:hover{background:var(--bad);color:#fff;border-color:var(--bad)}
+.hero-figs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.hero-figs img{width:96px;height:96px;object-fit:contain}
+.hero-figs span{color:var(--muted);font-size:.95rem;max-width:22em}
+#rascunhos{background:var(--soft);border:2px solid var(--ink);border-radius:14px;padding:6px 20px 14px;margin:22px 0}
 /* ---------- pacotes ---------- */
 .fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;margin:20px 0}
 .fig-cell{border:1.5px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:#fff}

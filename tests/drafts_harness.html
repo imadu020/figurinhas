@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>harness rascunhos</title></head>
+<body>
+<pre id="result">RUNNING</pre>
+<script src="../assets/js/zip.js"></script>
+<script src="../assets/js/rascunhos.js"></script>
+<script src="../assets/js/criar.js"></script>
+<script>
+(async function () {
+  var out = { steps: [] };
+  function step(name, ok, extra) {
+    out.steps.push({ name: name, ok: !!ok, extra: extra || "" });
+    if (!ok) out.failed = name;
+  }
+  try {
+    step("FigDrafts disponível", typeof FigDrafts !== "undefined" && FigDrafts.supported());
+    var mode = location.hash.replace("#", "") || "load";
+
+    async function makeBlob(text) {
+      var c = document.createElement("canvas");
+      c.width = 300; c.height = 200;
+      var x = c.getContext("2d");
+      x.fillStyle = "#D500F9"; x.fillRect(0, 0, 300, 200);
+      x.fillStyle = "#ffffff"; x.font = "bold 40px Arial"; x.fillText(text, 30, 110);
+      var palco = document.createElement("canvas");
+      FigMaker.drawSticker(palco, await new Promise(function (res) {
+        var im = new Image();
+        im.onload = function () { res(im); };
+        im.src = c.toDataURL("image/png");
+      }), { mode: "cover", zoom: 1, ox: 0, oy: 0 });
+      return FigMaker.canvasToWebp(palco, FigMaker.MAX_BYTES);
+    }
+
+    if (mode === "save") {
+      var b1 = await makeBlob("UM");
+      var b2 = await makeBlob("DOIS");
+      step("blobs de teste gerados", b1.size > 0 && b2.size > 0, b1.size + "+" + b2.size);
+      await FigDrafts.save([{ blob: b1 }, { blob: b2 }], { nome: "Pacote Teste", autor: "Teste" });
+      step("rascunho salvo no IndexedDB", true);
+    } else if (mode === "clear") {
+      await FigDrafts.clear();
+      var depois = await FigDrafts.load();
+      step("rascunho apagado", depois === null || !depois.items || depois.items.length === 0);
+    } else { // load
+      var rec = await FigDrafts.load();
+      step("rascunho restaurado", !!rec && !!rec.items);
+      if (rec && rec.items) {
+        step("2 figurinhas no rascunho", rec.items.length === 2, "itens=" + rec.items.length);
+        step("nome do pacote restaurado", rec.nome === "Pacote Teste", rec.nome || "(vazio)");
+        step("autor restaurado", rec.autor === "Teste", rec.autor || "(vazio)");
+        for (var i = 0; i < rec.items.length; i++) {
+          var blob = rec.items[i].blob;
+          step("item " + (i + 1) + " é WebP", blob.type === "image/webp", blob.type);
+          step("item " + (i + 1) + " <= 100KB", blob.size > 0 && blob.size <= FigMaker.MAX_BYTES, blob.size + " bytes");
+          var bmp = await createImageBitmap(blob);
+          step("item " + (i + 1) + " decodifica 512x512", bmp.width === 512 && bmp.height === 512);
+        }
+        step("salvoEm registrado", typeof rec.salvoEm === "number" && rec.salvoEm > 0);
+      }
+    }
+    out.done = true;
+  } catch (e) {
+    out.error = String(e && e.stack || e);
+  }
+  document.getElementById("result").textContent = "RESULT " + JSON.stringify(out);
+})();
+</script>
+</body>
+</html>

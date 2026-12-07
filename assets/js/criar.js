@@ -204,6 +204,68 @@
       canvas.addEventListener(ev, function () { dragging = null; });
     });
 
+    // ---------------------------------------------- rascunhos neste aparelho
+    var draftsBox = document.getElementById("rascunhos");
+    var draftsInfo = document.getElementById("rascunhos-info");
+    var saveTimer = null;
+    var draftsReady = false; // só persiste depois da tentativa de restauração
+
+    function renderDrafts() {
+      if (!draftsBox) return;
+      if (state.pack.length === 0) { draftsBox.hidden = true; return; }
+      draftsBox.hidden = false;
+      if (draftsInfo) {
+        draftsInfo.textContent = "Você tem " + state.pack.length +
+          (state.pack.length === 1 ? " figurinha salva" : " figurinhas salvas") +
+          " neste aparelho. Pode fechar a página e voltar depois: ao reabrir o criador, " +
+          "elas estarão aqui para você terminar o pacote. Nada foi enviado para servidor nenhum.";
+      }
+    }
+
+    function persistDrafts() {
+      if (!draftsReady) return;
+      if (!window.FigDrafts || !window.FigDrafts.supported()) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        var nameEl = document.getElementById("nome-pacote");
+        var authorEl = document.getElementById("autor-pacote");
+        var meta = {
+          nome: nameEl ? nameEl.value.trim() : "",
+          autor: authorEl ? authorEl.value.trim() : ""
+        };
+        if (state.pack.length === 0) { window.FigDrafts.clear(); return; }
+        window.FigDrafts.save(state.pack, meta).catch(function () { /* sem rascunho, sem problema */ });
+      }, 250);
+    }
+
+    function restoreDrafts() {
+      if (!window.FigDrafts || !window.FigDrafts.supported()) { draftsReady = true; return; }
+      window.FigDrafts.load().then(function (rec) {
+        draftsReady = true;
+        if (!rec || !rec.items || rec.items.length === 0) return;
+        rec.items.forEach(function (item) {
+          state.pack.push({ blob: item.blob, url: URL.createObjectURL(item.blob) });
+        });
+        var nameEl = document.getElementById("nome-pacote");
+        var authorEl = document.getElementById("autor-pacote");
+        if (nameEl && rec.nome) nameEl.value = rec.nome;
+        if (authorEl && rec.autor) authorEl.value = rec.autor;
+        renderPack();
+        setStatus("Rascunhos restaurados: " + rec.items.length +
+          (rec.items.length === 1 ? " figurinha salva" : " figurinhas salvas") +
+          " neste aparelho. Continue montando o seu pacote.");
+      }).catch(function () { draftsReady = true; });
+    }
+
+    var clearDraftsBtn = document.getElementById("apagar-rascunhos");
+    if (clearDraftsBtn) clearDraftsBtn.addEventListener("click", function () {
+      state.pack.forEach(function (item) { URL.revokeObjectURL(item.url); });
+      state.pack = [];
+      if (window.FigDrafts) window.FigDrafts.clear();
+      renderPack();
+      setStatus("Rascunhos apagados deste aparelho. Seu pacote ficou vazio — crie uma figurinha para começar outro.");
+    });
+
     function renderPack() {
       if (!packList) return;
       packList.innerHTML = "";
@@ -234,6 +296,8 @@
       }
       var dl = document.getElementById("baixar-pacote");
       if (dl) dl.disabled = state.pack.length === 0;
+      renderDrafts();
+      persistDrafts();
     }
 
     var addBtn = document.getElementById("adicionar");
@@ -304,8 +368,14 @@
       });
     });
 
+    ["nome-pacote", "autor-pacote"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener("input", persistDrafts);
+    });
+
     redraw();
     renderPack();
+    restoreDrafts();
   }
 
   window.FigMaker = {

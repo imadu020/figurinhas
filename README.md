@@ -3,7 +3,7 @@
 Site estático em pt-BR (padrão da frota WebMint): gerador `build.py`, sem
 servidor, sem cadastro. Cor dura: **fúcsia #D500F9** sobre branco puro
 (distinta do verde do WhatsApp e das demais cores da frota).
-Base assumida: `https://figurinhas.pages.dev` (confirmar na criação do
+Base assumida: `https://figurinhas-2yt.pages.dev` (confirmar na criação do
 projeto no Cloudflare; se o nome sair diferente, ajustar `BASE` em
 `build.py` e rodar de novo).
 

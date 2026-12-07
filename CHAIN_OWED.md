@@ -13,7 +13,7 @@ numa única sessão de aba compartilhada.
    framework None, comando de build VAZIO, saída `/`. **URL final
    confirmada: https://figurinhas-2yt.pages.dev** (o nome simples já
    estava ocupado) — o `BASE` do `build.py` foi atualizado de
-   https://figurinhas.pages.dev, o site foi regerado (14 páginas,
+   https://figurinhas-2yt.pages.dev, o site foi regerado (14 páginas,
    sitemap/canonical/OG no domínio real) e enviado em 7 Dec 2026.
 3. **Google Search Console:** adicionar a propriedade e enviar o
    `sitemap.xml` (a meta de verificação já está em todas as páginas —

@@ -3,14 +3,14 @@
 estiver no ar). Uso: python3 tools/submit_indexnow.py"""
 import json, re, urllib.request
 
-BASE = "https://figurinhas.pages.dev"
+BASE = "https://figurinhas-2yt.pages.dev"
 KEY = "1dcc383aff916ad523b3793317be381d"
 
 with open("sitemap.xml", encoding="utf-8") as f:
     urls = re.findall(r"<loc>([^<]+)</loc>", f.read())
 
 payload = json.dumps({
-    "host": "figurinhas.pages.dev",
+    "host": "figurinhas-2yt.pages.dev",
     "key": KEY,
     "keyLocation": f"{BASE}/{KEY}.txt",
     "urlList": urls,

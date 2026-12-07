@@ -68,6 +68,9 @@ def head(title, desc, path, ld_extra="", noindex=False):
 <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/style.css">
 <script type="application/ld+json">{ld}</script>
 {ld_extra}
@@ -207,7 +210,7 @@ def faq_ld(items):
 
 
 def faq_html(items):
-    return "<section>\n  <h2>Perguntas frequentes</h2>\n" + "".join(
+    return "<section>\n  <p class=\"eyebrow\">Dúvidas frequentes</p>\n  <h2 style=\"margin-top:0\">Perguntas frequentes</h2>\n" + "".join(
         f"  <h3>{esc(q)}</h3>\n  <p>{esc(a)}</p>\n" for q, a in items) + "</section>"
 
 
@@ -249,7 +252,7 @@ MAKER_HTML = """
 <div class="maker">
   <div class="stage-wrap">
     <canvas id="palco" width="512" height="512"></canvas>
-    <div id="palco-vazio"><span style="font-size:2.2rem">🖼️</span><span>Sua figurinha aparece aqui.<br>Escolha uma foto para começar.</span></div>
+    <div id="palco-vazio"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15.5-4.6-4.6a1.5 1.5 0 0 0-2.1 0L6 19.2"/></svg><span>Sua figurinha aparece aqui.<br>Escolha uma foto para começar.</span></div>
   </div>
   <div class="controls">
     <div>
@@ -329,7 +332,8 @@ MAKER_HTML = """
   </div>
 </div>
 <section>
-  <h2>Seu pacote</h2>
+  <p class="eyebrow">Monte o seu</p>
+  <h2 style="margin-top:0">Seu pacote</h2>
   <p id="pacote-contagem">Seu pacote está vazio — crie a primeira figurinha.</p>
   <div class="pack-list" id="pacote-lista"></div>
   <div class="controls" style="max-width:520px">
@@ -344,7 +348,8 @@ MAKER_HTML = """
   <p class="small">Baixou? Agora siga o <a href="/como-adicionar/">passo a passo para adicionar o pacote ao WhatsApp</a> — leva dois minutos e usa um aplicativo de figurinhas gratuito.</p>
 </section>
 <section id="rascunhos" hidden>
-  <h2>Meus rascunhos</h2>
+  <p class="eyebrow">Neste aparelho</p>
+  <h2 style="margin-top:0">Meus rascunhos</h2>
   <p id="rascunhos-info"></p>
   <p class="small">O rascunho fica <strong>salvo neste aparelho</strong>, no armazenamento do seu navegador — não vai para servidor nenhum. Ele some se você limpar os dados do navegador ou apagar aqui embaixo.</p>
   <p><button type="button" class="btn dark" id="apagar-rascunhos">Apagar rascunhos</button></p>
@@ -374,7 +379,7 @@ PAGES["index.html"] = page(
     "Criar figurinhas para WhatsApp grátis — sua foto vira figurinha em segundos",
     "Transforme suas fotos em figurinhas para WhatsApp aqui mesmo, de graça: WebP 512×512 até 100 KB, sem cadastro, e suas fotos nunca saem do seu aparelho. Rascunhos salvos neste aparelho e pacotes prontos de arte original para baixar.",
     "/", f"""
-<section class="hero">
+<section class="hero hero-home">
   <span class="kicker">Criador de figurinhas · grátis · sem cadastro</span>
   <h1>Sua foto vira <span class="hl">figurinha do WhatsApp</span> em segundos — grátis</h1>
   <p class="lede">Escolha uma foto aqui embaixo e veja ela virar figurinha no formato exato do WhatsApp (WebP 512×512, até 100 KB). Monte um pacote com 3 a 30 figurinhas suas, baixe e pronto. <strong>Sem cadastro, sem instalar nada — e suas fotos nunca saem do seu aparelho.</strong></p>
@@ -384,11 +389,18 @@ PAGES["index.html"] = page(
     <img src="/figurinhas/engracadas/gato-rindo.webp" alt="Figurinha de gato laranja rindo muito" width="96" height="96">
     <span>Figurinhas prontas saem assim — as suas, com a sua foto, do mesmo jeito.</span>
   </div>
+  <div class="stats">
+    <div class="stat"><b>{len(PACKS)}</b><span>pacotes prontos</span></div>
+    <div class="stat"><b>{TOTAL_STICKERS}</b><span>figurinhas de arte original</span></div>
+    <div class="stat"><b>512×512</b><span>formato exato do WhatsApp</span></div>
+    <div class="stat"><b>0</b><span>fotos enviadas para servidores</span></div>
+  </div>
   <p class="small">Comece agora: o criador é a primeira coisa da página, é só escolher a primeira foto. Se sair no meio, suas figurinhas ficam <strong>salvas neste aparelho</strong> para você continuar depois.</p>
 </section>
 {MAKER_HTML}
 <div class="ad-slot" data-slot="page-mid"></div>
-<section>
+<section class="band bleed">
+  <p class="eyebrow">Passo a passo</p>
   <h2>Como funciona o criador</h2>
   <ol class="steps">
     <li><strong>Escolha uma foto sua</strong> — da galeria, arrastando o arquivo ou colando da área de transferência.</li>
@@ -398,14 +410,22 @@ PAGES["index.html"] = page(
   </ol>
   <div class="note-box"><strong>Privacidade de verdade:</strong> todo o processamento acontece no seu navegador. Suas fotos nunca são enviadas para servidor nenhum — nem para o nosso. Os rascunhos também ficam só neste aparelho.</div>
 </section>
-<section>
+<section class="sec">
+  <p class="eyebrow">Prontos para baixar</p>
   <h2>Pacotes prontos</h2>
   <p>Sem tempo de criar as suas? Baixe pacotes prontos: {len(PACKS)} pacotes · {TOTAL_STICKERS} figurinhas de arte original, já no formato certo do WhatsApp. Baixe o pacote inteiro em .zip ou figurinha por figurinha.</p>
   <div class="cards">
     {''.join(pack_card(p) for p in PACKS)}
   </div>
 </section>
-{faq_html(HOME_FAQ)}
+{faq_html(HOME_FAQ).replace('<section>', '<section class="band bleed">', 1)}
+<section class="closing bleed">
+  <p class="eyebrow">Grátis · sem cadastro</p>
+  <h2>Sua foto vira figurinha em segundos.</h2>
+  <p>Escolha uma foto, enquadre, monte o pacote e baixe — tudo aqui em cima, no criador, sem instalar nada e sem enviar a sua foto para servidor nenhum.</p>
+  <p><a class="btn light" href="#criador">Criar minha figurinha</a></p>
+  <p class="fine">O aviso honesto: o WhatsApp não tem importação oficial de pacotes pelo navegador — depois de baixar, você adiciona o pacote com um aplicativo de figurinhas gratuito, seguindo o <a href="/como-adicionar/">passo a passo</a>. Nenhum site adiciona direto, e a gente não finge que sim.</p>
+</section>
 """, faq_ld(HOME_FAQ) + ('<script type="application/ld+json">' + json.dumps({
     "@context": "https://schema.org", "@type": "WebApplication",
     "name": "Criador de Figurinhas para WhatsApp — Figurinhas",

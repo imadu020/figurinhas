@@ -24,8 +24,13 @@ numa única sessão de aba compartilhada.
    `head()` em `build.py`, regerar e enviar.
 6. **Adsterra:** registrar o site, adult OFF, criar unidades Native +
    300×250 + 728×90 + Smartlink rotulado (**sem popunder, sem social
-   bar**), colar as invoke keys em `assets/js/ads.js` e a URL do
-   Smartlink no rodapé em `build.py`, regerar e enviar.
+   bar**), colar as invoke keys em `assets/js/ads.js` (espaços
+   `page-top`, `page-mid` e `page-bottom` — a estrutura já está nas
+   páginas) e a URL do Smartlink no rodapé em `build.py`, regerar e
+   enviar. Enquanto não houver URL real do Smartlink no repositório, o
+   padrão de cliques de download (download normal + Smartlink uma vez
+   por sessão, em nova aba, sem bloquear o download) NÃO está ligado —
+   ele só pode ser ligado junto com esta etapa, usando a URL verdadeira.
 7. **IndexNow:** com o site no ar, rodar `python3 tools/submit_indexnow.py`
    (chave `1dcc383aff916ad523b3793317be381d` já na raiz).
 8. **Hub WebMint:** adicionar o cartão do Figurinhas (#D500F9) em

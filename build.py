@@ -340,6 +340,7 @@ PAGES["index.html"] = page(
   <p class="small">Comece agora: o criador é a primeira coisa da página, é só escolher a primeira foto. Se sair no meio, suas figurinhas ficam <strong>salvas neste aparelho</strong> para você continuar depois.</p>
 </section>
 {MAKER_HTML}
+<div class="ad-slot" data-slot="page-mid"></div>
 <section>
   <h2>Como funciona o criador</h2>
   <ol class="steps">
@@ -414,6 +415,7 @@ PAGES["pacotes/index.html"] = page(
 <div class="cards">
   {''.join(pack_card(p) for p in PACKS)}
 </div>
+<div class="ad-slot" data-slot="page-mid"></div>
 <section>
   <h2>Prefere figurinhas com as suas fotos?</h2>
   <p>Use o <a href="/criar/">criador de figurinhas</a>: ele transforma qualquer foto sua em figurinha no tamanho certo e monta o pacote para você baixar — tudo no seu navegador, sem enviar a foto para ninguém.</p>
@@ -449,6 +451,7 @@ for p in PACKS:
 <div class="fig-grid">
 {cells}
 </div>
+<div class="ad-slot" data-slot="page-mid"></div>
 <section>
   <h2>Sobre este pacote</h2>
   <ul class="notes">
@@ -496,6 +499,7 @@ PAGES["como-adicionar/index.html"] = page(
   </ol>
   <div class="warn-box"><strong>Se algo der errado:</strong> pacote com menos de 3 figurinhas é recusado (complete com mais algumas); figurinha fora do formato WebP 512×512 até 100 KB também. As nossas já saem no formato certo — se você montar o pacote com figurinhas de outros lugares, confira o tamanho delas.</div>
 </section>
+<div class="ad-slot" data-slot="page-mid"></div>
 {faq_html(ADD_FAQ)}
 """, faq_ld(ADD_FAQ) + breadcrumb_ld([(BRAND, "/"), ("Como adicionar ao WhatsApp", "/como-adicionar/")]))
 

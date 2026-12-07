@@ -1,12 +1,19 @@
 /* Figurinhas — carregador de anúncios (padrão da frota).
    A estrutura de espaços já está nas páginas (page-top = topo,
-   page-bottom = rodapé). O registro no Adsterra é uma etapa de console
-   ainda pendente — até os códigos serem ligados aqui, os espaços vazios
+   page-mid = abaixo do criador na página inicial / abaixo do conteúdo
+   principal nas páginas de pacote e no passo a passo, page-bottom =
+   rodapé). Nenhum espaço fica dentro do fluxo do criador nem cobre
+   conteúdo. O registro no Adsterra é uma etapa de console ainda
+   pendente — até os códigos serem ligados aqui, os espaços vazios
    se removem sozinhos e nada aparece.
-   SEM popunder, SEM social bar (regra da frota para sites novos). */
+   SEM popunder, SEM social bar (regra da frota para sites novos).
+   SEM Smartlink: nenhuma URL de Smartlink existe neste repositório —
+   ela só entra quando o registro no Adsterra for feito (ver
+   CHAIN_OWED.md, item 6). */
 window.ADS_CONFIG = {
   slots: {
     "page-top": "",
+    "page-mid": "",
     "page-bottom": ""
   }
 };

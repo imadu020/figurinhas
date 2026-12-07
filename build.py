@@ -64,6 +64,9 @@ def head(title, desc, path, ld_extra="", noindex=False):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{esc(title)}">
 <meta name="twitter:description" content="{esc(desc)}">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -78,7 +81,7 @@ def head(title, desc, path, ld_extra="", noindex=False):
 <body>
 <header class="site-head">
   <div class="head-in">
-    <a class="brand" href="/"><span class="mark">F</span><span>Figur<em>inhas</em></span></a>
+    <a class="brand" href="/"><img class="mark" src="/logo.svg" alt="" width="38" height="38"><span>Figur<em>inhas</em></span></a>
     <nav>{''.join(f'<a href="{h}">{t}</a>' for t, h in NAV)}</nav>
   </div>
 </header>
@@ -676,32 +679,34 @@ def build_stickers_and_zips():
 
 
 def build_icons():
+    # Master = icon-512.png, rendered from logo.svg (peeled-sticker mark in
+    # #D500F9). All other sizes + favicon.ico derive from it so a rebuild
+    # never regresses the logo. To change the mark: edit logo.svg, re-render
+    # icon-512.png, rebuild.
     from PIL import Image, ImageDraw, ImageFont
-    accent = (213, 0, 249, 255)
     font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    master = Image.open(os.path.join(ROOT, "icon-512.png")).convert("RGBA")
 
     def icon(size):
-        img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        r = int(size * 0.18)
-        d.rounded_rectangle([0, 0, size - 1, size - 1], radius=r, fill=accent)
-        f = ImageFont.truetype(font_path, int(size * 0.62))
-        d.text((size / 2, size / 2), "F", font=f, fill=(255, 255, 255, 255), anchor="mm")
-        return img
-    icon(512).save(os.path.join(ROOT, "icon-512.png"))
+        return master.resize((size, size), Image.LANCZOS)
     icon(192).save(os.path.join(ROOT, "icon-192.png"))
     icon(180).save(os.path.join(ROOT, "apple-touch-icon.png"))
+    icon(48).save(os.path.join(ROOT, "favicon-48.png"))
     icon(32).save(os.path.join(ROOT, "favicon-32.png"))
     icon(16).save(os.path.join(ROOT, "favicon-16.png"))
-    # og.png 1200x630
+    master.save(os.path.join(ROOT, "favicon.ico"), format="ICO",
+                sizes=[(16, 16), (32, 32), (48, 48)])
+    # og.png 1200x630 — new mark at left, wordmark + tagline at right
     og = Image.new("RGB", (1200, 630), (255, 255, 255))
     d = ImageDraw.Draw(og)
     d.rectangle([0, 0, 1200, 18], fill=(213, 0, 249))
+    og.paste(icon(330), (70, 150), icon(330))
     f1 = ImageFont.truetype(font_path, 92)
-    f2 = ImageFont.truetype(font_path, 40)
-    d.text((60, 200), "Figurinhas", font=f1, fill=(34, 16, 42))
-    d.text((60, 330), "Crie figurinhas para WhatsApp com suas fotos", font=f2, fill=(90, 77, 102))
-    d.text((60, 400), "e baixe pacotes originais grátis", font=f2, fill=(90, 77, 102))
+    f2 = ImageFont.truetype(font_path, 38)
+    d.text((460, 205), "Figurinhas", font=f1, fill=(34, 16, 42))
+    d.text((460, 345), "Crie figurinhas para WhatsApp", font=f2, fill=(90, 77, 102))
+    d.text((460, 405), "com suas fotos e baixe pacotes", font=f2, fill=(90, 77, 102))
+    d.text((460, 465), "originais grátis", font=f2, fill=(90, 77, 102))
     os.makedirs(os.path.join(ROOT, "assets"), exist_ok=True)
     og.save(os.path.join(ROOT, "assets", "og.png"))
     print("ícones + og OK")

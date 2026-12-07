@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- die-cut white sticker border -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#ffffff"/>
+  <!-- sticker body in brand fuchsia, bottom-right corner peeled -->
+  <path d="M17 7 H47 A10 10 0 0 1 57 17 V42 L42 57 H17 A10 10 0 0 1 7 47 V17 A10 10 0 0 1 17 7 Z" fill="#D500F9"/>
+  <!-- folded-back flap of the peeled corner -->
+  <path d="M57 42 L42 57 L42 42 Z" fill="#F062FF"/>
+  <!-- white speech bubble (chat sticker) -->
+  <rect x="16" y="14" width="30" height="24" rx="7" fill="#ffffff"/>
+  <path d="M21 36 L21 45 L30 36 Z" fill="#ffffff"/>
+  <!-- fuchsia heart inside the bubble -->
+  <path d="M31 33 C24 27 21.5 23.6 21.5 20.6 C21.5 17.9 23.6 16.2 26 16.2 C28 16.2 29.8 17.3 31 19.2 C32.2 17.3 34 16.2 36 16.2 C38.4 16.2 40.5 17.9 40.5 20.6 C40.5 23.6 38 27 31 33 Z" fill="#D500F9"/>
+</svg>

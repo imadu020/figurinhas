@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data_packs import PACKS
 from tools.make_sticker import to_sticker
 
-BASE = "https://figurinhas.pages.dev"
+BASE = "https://figurinhas-2yt.pages.dev"
 BRAND = "Figurinhas"
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CHECKED = "7 de dezembro de 2026"

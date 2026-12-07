@@ -8,12 +8,13 @@ numa única sessão de aba compartilhada.
 
 1. **GitHub:** criar o repositório `imadu020/figurinhas` (privado) e
    enviar o `main` local.
-2. **Cloudflare Pages:** criar o projeto `figurinhas` pelo fluxo LEGADO
-   ("Import an existing Git repository"). Ajustes: branch de produção
-   `main`, framework None, comando de build VAZIO, saída `/`. Confirmar
-   que a URL final é https://figurinhas.pages.dev (o `BASE` do
-   `build.py` assume isso — se o projeto sair com outro nome, atualizar
-   o `BASE`, rodar `python3 build.py` de novo e enviar).
+2. **Cloudflare Pages:** — FEITO. Projeto criado pelo fluxo LEGADO
+   ("Import an existing Git repository"), branch de produção `main`,
+   framework None, comando de build VAZIO, saída `/`. **URL final
+   confirmada: https://figurinhas-2yt.pages.dev** (o nome simples já
+   estava ocupado) — o `BASE` do `build.py` foi atualizado de
+   https://figurinhas.pages.dev, o site foi regerado (14 páginas,
+   sitemap/canonical/OG no domínio real) e enviado em 7 Dec 2026.
 3. **Google Search Console:** adicionar a propriedade e enviar o
    `sitemap.xml` (a meta de verificação já está em todas as páginas —
    se o GSC emitir um código novo para esta propriedade, trocar a meta

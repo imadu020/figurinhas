@@ -409,6 +409,9 @@
         loadFile(e.dataTransfer.files && e.dataTransfer.files[0]);
       });
       drop.addEventListener("click", function () { if (fileInput) fileInput.click(); });
+      drop.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (fileInput) fileInput.click(); }
+      });
     }
     document.addEventListener("paste", function (e) {
       var item = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0];

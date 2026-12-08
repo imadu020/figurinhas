@@ -127,11 +127,12 @@ ol.steps li{margin:.55em 0}
 #palco-vazio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;font-weight:700;color:#46345a;pointer-events:none}
 #palco-vazio svg{color:var(--brand-ink)}
 #soltar{border:2px dashed var(--accent-dark);border-radius:var(--r-m);padding:20px;text-align:center;font-weight:700;cursor:pointer;background:var(--tint-1);margin-bottom:16px;transition:background .18s}
+#soltar:hover{background:var(--tint-2)}
 #soltar.sobre{background:var(--tint-2)}
 .controls{display:flex;flex-direction:column;gap:14px}
 .controls label{font-weight:700;font-size:.95rem;display:flex;flex-direction:column;gap:5px}
 .controls input[type="text"]{padding:11px 12px;border:1.5px solid var(--line);border-radius:var(--r-s);font-size:1rem;background:#fff;color:var(--ink);width:100%;font-family:inherit}
-.controls input[type="text"]:focus,.controls select:focus{border-color:var(--brand-ink);outline:3px solid color-mix(in srgb, var(--brand) 30%, #fff);outline-offset:1px}
+.controls input[type="text"]:focus,.controls select:focus{border-color:var(--brand-ink);outline:3px solid var(--brand);outline-offset:1px}
 .controls input[type="range"]{width:100%;accent-color:var(--brand)}
 .controls input[type="color"]{width:64px;height:40px;border:1.5px solid var(--line);border-radius:var(--r-s);background:#fff;padding:2px}
 .controls label.check{flex-direction:row;align-items:flex-start;gap:8px;font-weight:700}
@@ -155,3 +156,13 @@ ol.steps li{margin:.55em 0}
 .fig-cell img{width:100%;height:auto;object-fit:contain}
 .fig-cell .fig-name{font-weight:700;font-size:.93rem;display:block;margin-top:8px}
 .fig-cell a{font-size:.88rem;font-weight:700}
+/* ---------- Pass 2 (fresh-eyes refinement): selection, keyboard focus, reduced motion ----------
+   All in the site's own brand tokens; identity colour #D500F9 unchanged. */
+::selection{background:var(--brand);color:#fff}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.hero-home :focus-visible,.closing :focus-visible,.site-foot :focus-visible{outline-color:#f6c2ff}
+.controls input[type="color"]{cursor:pointer}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .btn:hover,.card:hover,.sister-card:hover{transform:none}
+}

@@ -171,3 +171,14 @@ ol.steps li{margin:.55em 0}
 @media (max-width:760px){.ad-slot.leader-slot{display:none}}
 .ad-slot{max-width:100%;overflow-x:auto;overflow-y:hidden}
 .ad-slot iframe,.ad-slot img{max-width:100%}
+
+/* Design rebuild 16 Dec batch6 — sticker sheet: dashed cut-line around the
+   sticker preview, cards get the white sticker outline. Magenta stays hard. */
+.hero-home{background-image:radial-gradient(circle at 14px 14px,rgba(255,255,255,.10) 5px,transparent 6px),linear-gradient(155deg,#9D00B8,var(--brand-deep) 68%);background-size:52px 52px,100% 100%}
+.eyebrow,.kicker{letter-spacing:.03em;text-transform:none;font-weight:700}
+.hero-figs{border:2px dashed rgba(255,255,255,.55);border-radius:20px;padding:14px}
+.card{transition:transform .18s ease,box-shadow .18s ease}
+.card:hover{transform:translateY(-3px) rotate(-.5deg);box-shadow:0 0 0 3px #fff,0 16px 30px -16px rgba(82,0,92,.55)}
+:focus-visible{outline:3px solid #00E5FF;outline-offset:2px}
+::selection{background:var(--brand);color:#fff}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}

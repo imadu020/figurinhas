@@ -18,6 +18,7 @@ REGRAS DO PRODUTO:
   caminho real (aplicativo de figurinhas) sem enrolação.
 """
 import io, json, os, sys, zipfile
+import re
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data_packs import PACKS
@@ -86,7 +87,6 @@ def head(title, desc, path, ld_extra="", noindex=False):
   </div>
 </header>
 <main>
-<div class="ad-slot leader-slot" data-slot="page-top"></div>
 """
 
 
@@ -217,7 +217,33 @@ def faq_html(items):
         f"  <h3>{esc(q)}</h3>\n  <p>{esc(a)}</p>\n" for q, a in items) + "</section>"
 
 
+# 16 Dec 2026 ads audit: the 728x90 leader sits BELOW the hero, never
+# above it (fleet pattern). head() no longer emits it; page() inserts
+# it after the hero section, or at the top of the body on hero-less
+# pages. The loader viewport-gates it on phones.
+LEADER_SLOT = '<div class="ad-slot leader-slot" data-slot="page-top"></div>\n'
+
+
+def _leader_below_hero(body):
+    i = body.find('class="hero')
+    if i == -1:
+        i = body.find("hero-band")
+    if i == -1:
+        return LEADER_SLOT + body
+    start = body.rfind("<section", 0, i)
+    if start == -1:
+        return LEADER_SLOT + body
+    depth = 0
+    for m in re.finditer(r"</?section\b[^>]*>", body[start:]):
+        depth += -1 if m.group(0).startswith("</") else 1
+        if depth == 0:
+            end = start + m.end()
+            return body[:end] + "\n" + LEADER_SLOT + body[end:]
+    return LEADER_SLOT + body
+
+
 def page(title, desc, path, body, ld_extra="", scripts=""):
+    body = _leader_below_hero(body)
     html = head(title, desc, path, ld_extra) + body + foot(with_directory=(path == "/"))
     if scripts:
         html = html.replace("</body>", scripts + "\n</body>")

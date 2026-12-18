@@ -27,7 +27,7 @@ from tools.make_sticker import to_sticker
 BASE = "https://figurinhas-2yt.pages.dev"
 BRAND = "Figurinhas"
 ROOT = os.path.dirname(os.path.abspath(__file__))
-CHECKED = "7 de dezembro de 2026"
+CHECKED = "18 de dezembro de 2026"
 ACCENT = "#D500F9"
 INDEXNOW_KEY = "1dcc383aff916ad523b3793317be381d"
 TOTAL_STICKERS = sum(len(p["stickers"]) for p in PACKS)
@@ -188,6 +188,7 @@ def foot(with_directory=False):
   <div class="foot-in">
   <p><strong>{BRAND}</strong> — criar figurinhas para WhatsApp com as suas fotos e baixar pacotes de figurinhas originais, tudo grátis e sem cadastro. Verificado em {CHECKED}.</p>
   <p class="small">As suas fotos são processadas no seu próprio aparelho e nunca são enviadas para os nossos servidores. As figurinhas dos pacotes são arte original criada para este site.</p>
+  <p class="small"><a href="/como-fazer-figurinha-com-foto/">Como fazer figurinha com foto</a> · <a href="/figurinha-sem-borda-branca/">Figurinha sem borda branca</a> · <a href="/como-adicionar/">Como adicionar ao WhatsApp</a></p>
   <p class="small"><a href="/sobre/">Sobre</a> · <a href="/privacidade/">Privacidade</a> · <a href="/#all-our-websites">Todos os nossos sites</a></p>
   </div>
 </footer>
@@ -396,7 +397,7 @@ HOME_FAQ = [
     ("As minhas fotos são enviadas para algum servidor?",
      "Não. O criador funciona inteiro dentro do seu navegador: a foto é recortada, convertida e empacotada no seu próprio aparelho. Nada é enviado para nós — você pode conferir fechando a internet depois que a página carrega: a ferramenta continua funcionando."),
     ("Qual é o tamanho certo de uma figurinha do WhatsApp?",
-     "512×512 pixels, no formato WebP e com até 100 KB por figurinha. É exatamente o que o nosso criador entrega — você não precisa se preocupar com tamanho nem formato."),
+     "512×512 pixels, no formato WebP e com até 100 KB por figurinha estática. Figurinha animada também é 512×512 em WebP, mas pode ter até 500 KB e até 10 segundos. É exatamente o formato estático que o nosso criador entrega — você não precisa se preocupar com tamanho nem formato."),
     ("Por que o site não adiciona o pacote direto no meu WhatsApp?",
      "Porque isso não existe: o WhatsApp não oferece importação oficial de pacotes pelo navegador. O caminho que funciona é baixar o pacote e importá-lo com um aplicativo de figurinhas (gratuito, na loja do seu celular). Site que promete adicionar direto está escondendo alguma etapa de você."),
     ("Comecei um pacote e precisei sair. Perco as figurinhas?",
@@ -445,6 +446,15 @@ PAGES["index.html"] = page(
   <p>Sem tempo de criar as suas? Baixe pacotes prontos: {len(PACKS)} pacotes · {TOTAL_STICKERS} figurinhas de arte original, já no formato certo do WhatsApp. Baixe o pacote inteiro em .zip ou figurinha por figurinha.</p>
   <div class="cards">
     {''.join(pack_card(p) for p in PACKS)}
+  </div>
+</section>
+<section class="sec">
+  <p class="eyebrow">Guias honestos</p>
+  <h2>Aprenda do jeito certo</h2>
+  <div class="cards">
+    <a class="card" href="/como-fazer-figurinha-com-foto/"><span class="card-title">Como fazer figurinha com foto</span><span class="card-ex">Android, iPhone e PC: o botão Criar do próprio WhatsApp e o nosso criador, comparados sem enrolação — inclusive figurinha animada.</span><span class="card-go">Ver o passo a passo →</span></a>
+    <a class="card" href="/figurinha-sem-borda-branca/"><span class="card-title">Figurinha sem borda branca</span><span class="card-ex">Fundo transparente e contorno em zero: como tirar a borda branca que o WhatsApp desenha sozinho.</span><span class="card-go">Tirar a borda →</span></a>
+    <a class="card" href="/como-adicionar/"><span class="card-title">Como adicionar ao WhatsApp</span><span class="card-ex">O caminho verdadeiro para o pacote entrar no WhatsApp — e o que fazer se o pacote não aparecer.</span><span class="card-go">Adicionar o pacote →</span></a>
   </div>
 </section>
 {faq_html(HOME_FAQ).replace('<section>', '<section class="band bleed">', 1)}
@@ -582,6 +592,8 @@ ADD_FAQ = [
      "Segue. O .zip baixado do criador tem as suas figurinhas em .webp mais o ícone da bandeja (tray.png) — é só importar pelo aplicativo de figurinhas do mesmo jeito."),
     ("Quantas figurinhas um pacote pode ter?",
      "De 3 a 30 figurinhas por pacote. Nossos pacotes prontos têm 6; o criador deixa você montar pacotes com até 30 das suas fotos."),
+    ("Adicionei o pacote e ele não aparece no WhatsApp. O que fazer?",
+     "Confira nesta ordem: o pacote tem de 3 a 30 figurinhas; todas são WebP 512×512 com até 100 KB (animada: até 500 KB e 10 segundos, e pacote animado não mistura figurinha parada); você tocou em “Adicionar ao WhatsApp” dentro do aplicativo de figurinhas e confirmou em “Salvar” no WhatsApp; e o WhatsApp está atualizado. Depois feche e reabra a conversa e abra o catálogo de figurinhas — o pacote novo entra no fim da lista."),
 ]
 PAGES["como-adicionar/index.html"] = page(
     "Como adicionar figurinhas ao WhatsApp — o passo a passo verdadeiro",
@@ -603,9 +615,185 @@ PAGES["como-adicionar/index.html"] = page(
   </ol>
   <div class="warn-box"><strong>Se algo der errado:</strong> pacote com menos de 3 figurinhas é recusado (complete com mais algumas); figurinha fora do formato WebP 512×512 até 100 KB também. As nossas já saem no formato certo — se você montar o pacote com figurinhas de outros lugares, confira o tamanho delas.</div>
 </section>
+<section>
+  <h2>O pacote não aparece? Confira nesta ordem</h2>
+  <ol class="steps">
+    <li><strong>Quantidade:</strong> o pacote precisa ter de 3 a 30 figurinhas. Com 1 ou 2, o WhatsApp recusa sem explicar direito.</li>
+    <li><strong>Formato:</strong> cada figurinha estática é WebP de exatamente 512×512 pixels e até 100 KB. Animada: WebP 512×512, até 500 KB e até 10 segundos — e um pacote é só de animadas ou só de paradas, nunca misturado.</li>
+    <li><strong>Você confirmou?</strong> Dentro do aplicativo de figurinhas, toque em “Adicionar ao WhatsApp”; o WhatsApp abre pedindo confirmação e é preciso tocar em “Salvar”. Sem essa confirmação, nada entra.</li>
+    <li><strong>Procure no fim da lista:</strong> feche e reabra a conversa, abra o catálogo de figurinhas e role até o fim — pacote novo entra por último.</li>
+    <li><strong>Atualize o WhatsApp</strong> na Play Store ou na App Store: pacotes personalizados e o botão Criar são recursos das versões atuais.</li>
+  </ol>
+  <p>Ainda não criou as suas? Veja <a href="/como-fazer-figurinha-com-foto/">como fazer figurinha com foto no Android, iPhone e PC</a>.</p>
+</section>
 <div class="ad-slot" data-slot="page-mid"></div>
 {faq_html(ADD_FAQ)}
 """, faq_ld(ADD_FAQ) + breadcrumb_ld([(BRAND, "/"), ("Como adicionar ao WhatsApp", "/como-adicionar/")]))
+
+# -------------------------------------------------- guias (18 Dec 2026 slot)
+# Mined strong questions: "como fazer figurinha com foto no WhatsApp
+# (Android/iPhone/PC)" and "dá pra criar figurinha sem borda branca".
+# The sem-borda page existed since 12 Dec as a hand-written orphan
+# (0 ad slots, stale head, manual sitemap entry a rebuild would drop);
+# it is now generated here like every other page.
+_TBL = 'style="border-collapse:collapse;width:100%"'
+_TD = 'style="border:1px solid rgba(127,127,127,.35);padding:.5rem;text-align:left;vertical-align:top"'
+
+FOTO_FAQ = [
+    ("Como fazer figurinha com foto no WhatsApp?",
+     "No celular, abra uma conversa, abra o catálogo de figurinhas e toque em Criar: escolha uma foto da galeria ou tire uma com a câmera, recorte, coloque texto ou desenho e envie — a figurinha fica salva na sua bandeja. No PC, o WhatsApp Web tem o mesmo Criar, ou você usa um criador no navegador como o nosso e baixa o pacote."),
+    ("O botão Criar não aparece no meu WhatsApp. O que fazer?",
+     "Atualize o WhatsApp para a versão mais recente na Play Store ou na App Store — o criador dentro da conversa e os pacotes personalizados são recursos das versões atuais. Se mesmo atualizado não aparecer, o caminho do criador no navegador continua funcionando: crie o pacote aqui e adicione com um aplicativo de figurinhas."),
+    ("Dá para fazer figurinha animada a partir de vídeo ou GIF?",
+     "Dá, pelo próprio WhatsApp: no botão Criar, escolha um vídeo curto da galeria e recorte o trecho (Android e iPhone); no Android, um GIF também pode virar figurinha. O limite da animada é WebP 512×512, até 500 KB e até 10 segundos. O nosso criador faz figurinhas estáticas — dizemos isso claramente em vez de prometer animada que não entregamos."),
+    ("Como tirar a borda branca da figurinha?",
+     "Dentro do WhatsApp, em geral não dá: o aplicativo desenha um contorno branco em volta da figurinha criada nele. Aqui no criador você controla o contorno — inclusive deixando a largura em zero — com fundo transparente. Veja o guia da figurinha sem borda branca."),
+    ("Minhas fotos são enviadas para algum servidor?",
+     "Não. Neste site a criação acontece inteira no seu navegador: a foto não sai do seu aparelho, não há cadastro e o rascunho do pacote fica salvo só neste aparelho."),
+]
+_DEVICE_JS = """<script>
+(function(){var btns=document.querySelectorAll('[data-device]'),panels=document.querySelectorAll('[data-device-panel]');
+function show(d){btns.forEach(function(b){var on=b.getAttribute('data-device')===d;b.classList.toggle('ativo',on);b.setAttribute('aria-pressed',on);});
+panels.forEach(function(p){p.hidden=p.getAttribute('data-device-panel')!==d;});}
+btns.forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-device'));});});show('android');})();
+</script>"""
+PAGES["como-fazer-figurinha-com-foto/index.html"] = page(
+    "Como fazer figurinha com foto no WhatsApp — Android, iPhone e PC",
+    "Como fazer figurinha com foto no WhatsApp no Android, iPhone e PC: o botão Criar dentro da conversa, figurinha animada de vídeo/GIF, e quando vale usar um criador no navegador (pacote de 3 a 30, sem borda branca). Grátis, sem cadastro.",
+    "/como-fazer-figurinha-com-foto/", f"""
+<section class="hero">
+  <span class="kicker">Guia · Android, iPhone e PC · verificado em {CHECKED}</span>
+  <h1>Como fazer figurinha com foto no <span class="hl">WhatsApp</span></h1>
+  <p class="lede">Existem dois caminhos de verdade: o botão <strong>Criar</strong> dentro do próprio WhatsApp (uma figurinha por vez, direto na conversa) e um <strong>criador no navegador</strong> como o nosso (pacote inteiro de 3 a 30, com controle do contorno). Abaixo, o passo a passo do seu aparelho — e a comparação honesta, porque este site é nosso e você merece saber onde cada um ganha.</p>
+  <p><a class="btn" href="/criar/">Criar minha figurinha agora</a></p>
+</section>
+<section>
+  <p class="eyebrow">Escolha o seu aparelho</p>
+  <h2 style="margin-top:0">Passo a passo no botão Criar do WhatsApp</h2>
+  <div class="mode-row" role="group" aria-label="Escolha o aparelho">
+    <button type="button" data-device="android" class="ativo" aria-pressed="true">Android</button>
+    <button type="button" data-device="iphone" aria-pressed="false">iPhone</button>
+    <button type="button" data-device="pc" aria-pressed="false">PC (WhatsApp Web)</button>
+  </div>
+  <div data-device-panel="android">
+    <ol class="steps">
+      <li>Abra uma <strong>conversa</strong> qualquer (para testar sem enviar para ninguém, use a conversa com você mesmo, se ela existir).</li>
+      <li>Toque no ícone de <strong>emoji</strong> ao lado do campo de mensagem e depois no ícone de <strong>figurinhas</strong> (o quadrado com o canto dobrado).</li>
+      <li>Toque em <strong>Criar</strong> e escolha o caminho <strong>Recentes › Mostrar mais › Fotos</strong> — ou tire a foto na hora com a câmera.</li>
+      <li>Recorte, coloque texto, emoji ou desenho por cima.</li>
+      <li>Toque em <strong>enviar</strong>: a figurinha vai para a conversa e fica salva na sua bandeja.</li>
+    </ol>
+    <p class="small">No Android, um <strong>GIF</strong> também pode virar figurinha animada, e um <strong>vídeo curto</strong> da galeria vira animada pelo mesmo botão Criar.</p>
+  </div>
+  <div data-device-panel="iphone" hidden>
+    <ol class="steps">
+      <li>Abra uma <strong>conversa</strong> qualquer (a conversa com você mesmo é ótima para testar).</li>
+      <li>Toque no ícone de <strong>figurinhas</strong> dentro do campo de mensagem.</li>
+      <li>Toque no ícone de <strong>criar figurinha</strong> e depois em <strong>Usar uma foto</strong>; escolha a imagem da galeria.</li>
+      <li>Escolha um dos ajustes de recorte e coloque texto, emoji ou desenho.</li>
+      <li>Toque em <strong>enviar</strong>: a figurinha sai na conversa e fica salva na bandeja.</li>
+    </ol>
+    <p class="small">No iPhone, a figurinha animada nasce de um <strong>vídeo curto</strong> da galeria pelo botão Criar (o caminho do GIF é do Android).</p>
+  </div>
+  <div data-device-panel="pc" hidden>
+    <ol class="steps">
+      <li>Abra o <strong>WhatsApp Web</strong> no computador e entre numa conversa.</li>
+      <li>Clique no ícone de <strong>figurinhas</strong> e depois em <strong>Criar</strong>.</li>
+      <li>Selecione uma imagem do computador, edite com texto, formas e emojis.</li>
+      <li>Clique na seta de enviar para criar a figurinha.</li>
+    </ol>
+    <p class="small">Quer montar um <strong>pacote inteiro</strong> no PC, com nome e autor? É aí que o <a href="/criar/">nosso criador no navegador</a> ganha: você baixa o .zip e adiciona pelo celular seguindo o <a href="/como-adicionar/">passo a passo</a>.</p>
+  </div>
+  <div class="warn-box"><strong>O botão Criar não aparece?</strong> Atualize o WhatsApp na Play Store ou na App Store — o criador na conversa é recurso das versões atuais. Enquanto isso, o criador daqui funciona em qualquer navegador, sem instalar nada.</div>
+</section>
+<div class="ad-slot" data-slot="page-mid"></div>
+<section>
+  <p class="eyebrow">Comparação honesta · este site é nosso</p>
+  <h2 style="margin-top:0">Botão Criar do WhatsApp × criador daqui</h2>
+  <div style="overflow-x:auto"><table {_TBL}>
+    <tr><th {_TD}></th><th {_TD}>Criar (dentro do WhatsApp)</th><th {_TD}>Figurinhas (este site)</th></tr>
+    <tr><th {_TD}>Melhor para</th><td {_TD}>Uma figurinha rápida, direto na conversa</td><td {_TD}>Pacote inteiro de 3 a 30, com nome e autor, para baixar e compartilhar</td></tr>
+    <tr><th {_TD}>Borda branca</th><td {_TD}>O WhatsApp desenha um contorno branco e não oferece botão para tirar</td><td {_TD}>Você controla largura e cor do contorno — inclusive <a href="/figurinha-sem-borda-branca/">zero, sem borda</a></td></tr>
+    <tr><th {_TD}>Figurinha animada</th><td {_TD}>Sim: de vídeo curto (Android e iPhone) e de GIF (Android)</td><td {_TD}>Não: só estáticas. Preferimos dizer isso a prometer o que não entregamos</td></tr>
+    <tr><th {_TD}>Texto e formas</th><td {_TD}>Texto, emoji e desenho por cima da foto</td><td {_TD}>Texto em cima/embaixo, figurinha só de texto com 4 fontes, círculo/estrela/coração, sombra do recorte</td></tr>
+    <tr><th {_TD}>Privacidade</th><td {_TD}>A foto fica no seu aparelho e na conversa</td><td {_TD}>A foto nunca sai do aparelho: tudo roda no navegador, sem cadastro; rascunho salvo só neste aparelho</td></tr>
+    <tr><th {_TD}>Como entra no WhatsApp</th><td {_TD}>Já nasce dentro dele</td><td {_TD}>Baixa o .zip e adiciona com um aplicativo de figurinhas gratuito — <a href="/como-adicionar/">o passo a passo verdadeiro</a> (não existe importação pelo navegador)</td></tr>
+  </table></div>
+</section>
+<section>
+  <h2>O tamanho certo (estática e animada)</h2>
+  <div style="overflow-x:auto"><table {_TBL}>
+    <tr><th {_TD}>Regra</th><th {_TD}>Estática</th><th {_TD}>Animada</th></tr>
+    <tr><th {_TD}>Tamanho</th><td {_TD}>Exatamente 512×512 px</td><td {_TD}>Exatamente 512×512 px</td></tr>
+    <tr><th {_TD}>Formato</th><td {_TD}>WebP com transparência</td><td {_TD}>WebP animado</td></tr>
+    <tr><th {_TD}>Peso máximo</th><td {_TD}>100 KB</td><td {_TD}>500 KB</td></tr>
+    <tr><th {_TD}>Duração</th><td {_TD}>—</td><td {_TD}>Até 10 segundos</td></tr>
+    <tr><th {_TD}>Por pacote</th><td {_TD} colspan="2">3 a 30 figurinhas — um pacote é só de estáticas ou só de animadas, nunca misturado</td></tr>
+  </table></div>
+  <p class="small">Nosso criador já exporta a estática exatamente nessa especificação; você não precisa converter nada.</p>
+</section>
+<section>
+  <p class="eyebrow">Resposta em 10 segundos</p>
+  <h2 style="margin-top:0">Resumo</h2>
+  <ul class="notes">
+    <li><strong>Uma figurinha rápida:</strong> conversa › figurinhas › Criar › foto › enviar.</li>
+    <li><strong>Pacote sem borda branca:</strong> <a href="/criar/">criador daqui</a>, fundo transparente e contorno em zero.</li>
+    <li><strong>Animada:</strong> vídeo curto no botão Criar (GIF só no Android); limite de 500 KB e 10 segundos.</li>
+  </ul>
+</section>
+{faq_html(FOTO_FAQ)}
+""", faq_ld(FOTO_FAQ) + breadcrumb_ld([(BRAND, "/"), ("Como fazer figurinha com foto", "/como-fazer-figurinha-com-foto/")]),
+    scripts=_DEVICE_JS)
+
+BORDA_FAQ = [
+    ("Como criar figurinhas para WhatsApp grátis?",
+     "Escolha a foto no criador, ajuste enquadramento, texto e contorno, monte um pacote de 3 a 30 e baixe — grátis, sem cadastro, sem instalar nada."),
+    ("Qual é o tamanho certo de uma figurinha do WhatsApp?",
+     "512×512 pixels em WebP, até 100 KB para figurinha estática (animada: até 500 KB e 10 segundos). O criador exporta exatamente nesse formato."),
+    ("Como fazer figurinha com foto sem borda branca?",
+     "Use foto inteira com fundo transparente, remova o fundo da foto e reduza a largura do contorno até zero."),
+    ("Minhas fotos são enviadas para algum servidor?",
+     "Não. A criação acontece no seu aparelho, no navegador; as fotos não saem daí."),
+]
+PAGES["figurinha-sem-borda-branca/index.html"] = page(
+    "Figurinha sem borda branca: fundo transparente no WhatsApp",
+    "Dá pra criar figurinha sem borda branca: fundo transparente, remoção do fundo da foto e contorno em zero, em WebP 512×512 até 100 KB. Grátis, sem cadastro, e suas fotos nunca saem do aparelho.",
+    "/figurinha-sem-borda-branca/", f"""
+<section class="hero">
+  <span class="kicker">Guia · fundo transparente · verificado em {CHECKED}</span>
+  <h1>Dá pra criar figurinha <span class="hl">sem borda branca</span>?</h1>
+  <p class="lede">Dá. O segredo é o <strong>fundo transparente</strong>: em vez de preencher o quadrado, você deixa a foto inteira com fundo transparente e ajusta o contorno do recorte — inclusive deixando o contorno em zero para sumir com a borda. (Dentro do WhatsApp, o botão Criar desenha um contorno branco sozinho; aqui quem manda no contorno é você.)</p>
+  <p><a class="btn" href="/criar/">Criar sem borda agora</a></p>
+</section>
+<section>
+  <h2>Passo a passo</h2>
+  <ol class="steps">
+    <li>Escolha a foto no <a href="/criar/">criador</a> (ele também está na página inicial).</li>
+    <li>Em “como a foto entra no quadrado”, selecione <strong>inteira, fundo transparente</strong>.</li>
+    <li>Para remover o fundo da foto, ligue <strong>“remover o fundo”</strong> — funciona melhor com fundo liso (parede, céu, uma cor só). Em fundo cheio de detalhes o recorte pode ficar falhado; é a limitação do método, sem truque.</li>
+    <li>Em “contorno e sombra do recorte”, reduza a <strong>largura do contorno até a borda branca desaparecer</strong> — ou mantenha um contorno fino colorido, que ajuda a figurinha a se destacar no chat escuro.</li>
+    <li>Baixe o pacote e adicione ao WhatsApp com o <a href="/como-adicionar/">passo a passo de como adicionar</a>.</li>
+  </ol>
+</section>
+<div class="ad-slot" data-slot="page-mid"></div>
+<section>
+  <h2>O tamanho certo</h2>
+  <p>Figurinha estática do WhatsApp: <strong>WebP 512×512, até 100 KB</strong>. O criador já exporta nesse formato exato, em pacotes de 3 a 30 figurinhas. Suas fotos nunca saem do seu aparelho — tudo é feito no navegador, sem cadastro.</p>
+  <h2>Figurinha animada?</h2>
+  <p>Este criador faz figurinhas estáticas. Figurinha animada a partir de vídeo ou GIF é outro formato (512×512, até 500 KB e 10 segundos) e nasce no botão Criar do próprio WhatsApp — o caminho completo está no guia de <a href="/como-fazer-figurinha-com-foto/">como fazer figurinha com foto</a>. Figurinha só de texto, sim: crie direto no criador.</p>
+</section>
+<section>
+  <p class="eyebrow">Resposta em 10 segundos</p>
+  <h2 style="margin-top:0">Resumo</h2>
+  <ul class="notes">
+    <li><strong>Sem borda:</strong> foto inteira, fundo transparente, contorno em zero.</li>
+    <li><strong>Formato:</strong> WebP 512×512, até 100 KB — o criador já entrega assim.</li>
+    <li><strong>Privacidade:</strong> a foto nunca sai do seu aparelho.</li>
+  </ul>
+</section>
+{faq_html(BORDA_FAQ)}
+""", faq_ld(BORDA_FAQ) + breadcrumb_ld([(BRAND, "/"), ("Figurinha sem borda branca", "/figurinha-sem-borda-branca/")]))
+
 
 # ------------------------------------------------------------------ sobre / privacidade / 404
 PAGES["sobre/index.html"] = page(
@@ -750,8 +938,10 @@ def main():
     build_icons()
     for path, html in PAGES.items():
         write(path, html)
-    urls = ["/", "/criar/", "/pacotes/", "/como-adicionar/", "/sobre/", "/privacidade/"]
-    urls += [f"/pacotes/{p['slug']}/" for p in PACKS]
+    # Sitemap derives from PAGES (18 Dec 2026: the hand-listed URLs dropped
+    # the sem-borda guide on rebuild; new pages must enter automatically).
+    urls = ["/" if p == "index.html" else "/" + p.replace("index.html", "")
+            for p in PAGES if p != "404.html"]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f"<url><loc>{BASE}{u}</loc></url>" for u in urls]

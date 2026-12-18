@@ -64,3 +64,14 @@ manifesto e ícones.
 - `tools/make_sticker.py` — conversão arte → figurinha WebP
 - `tools/submit_indexnow.py` — envio do sitemap ao IndexNow (pós-lançamento)
 - Chave IndexNow: arquivo `1dcc383aff916ad523b3793317be381d.txt` na raiz.
+
+## Guias (18 Dec 2026)
+
+- **Como fazer figurinha com foto** (`/como-fazer-figurinha-com-foto/`) —
+  Android/iPhone/PC: o botão Criar do próprio WhatsApp, figurinha animada
+  de vídeo/GIF (512×512, até 500 KB, 10 s) e a comparação honesta com o
+  criador daqui (pacote 3–30, contorno em zero).
+- **Figurinha sem borda branca** (`/figurinha-sem-borda-branca/`) — fundo
+  transparente + contorno em zero; gerada pelo `build.py` (antes era
+  página órfã fora do gerador e do sitemap automático).
+- Live: https://figurinhas-2yt.pages.dev
